@@ -3,6 +3,7 @@ import { t as tr, loadLang, apply as applyI18n, detectLang, lang as curLang, LAN
 import { createEditor } from "./editor.js";
 import { newVersion } from "./update.js";
 import { diskState, diff, norm } from "./disk.js";
+import { recolor } from "./color.js";
 pdfjs.GlobalWorkerOptions.workerSrc = "./pdf.worker.min.mjs";
 const { invoke } = window.__TAURI__.core;
 const { listen } = window.__TAURI__.event;
@@ -278,13 +279,14 @@ async function restore() {
 }
 
 // ---------- aperçu PDF (garde le scroll, annule les rendus périmés)
-// Mémoire: un seul document pdf.js (ouvert à la demande, fermé après 60 s d'inactivité: les pages déjà dessinées restent affichées);
+// Mémoire: un seul document pdf.js (ouvert à la demande, fermé après 15 s d'inactivité: les pages déjà dessinées restent affichées);
 // seules les pages proches de l'écran ont un canvas (libéré dès qu'elles sortent).
 let live = null, idleT; // live = { src: ArrayBuffer du PDF, p: Promise<PDFDocumentProxy> }
-const IDLE_MS = 60000, MAX_PX = 4e6, MAX_LIVE = 3; // pixels max par canvas (~16 Mo) et nombre max de pages dessinées en même temps
-let liveDivs = []; // pixels max par canvas (~24 Mo)
+const IDLE_MS = 15000, MAX_PX = 3e6, MAX_LIVE = 3; // pixels max par canvas (~12 Mo) et nombre max de pages dessinées en même temps
+let liveDivs = [];
 const closeDoc = () => { const l = live; live = null; l?.p.then((d) => d.destroy(), () => {}); };
-const touchDoc = () => { clearTimeout(idleT); idleT = setTimeout(closeDoc, IDLE_MS); };
+const dropCaches = () => { closeDoc(); for (const t of tabs) t.sync = null; }; // document pdf.js (+ son worker) et index SyncTeX: relus à la demande
+const touchDoc = () => { clearTimeout(idleT); idleT = setTimeout(dropCaches, IDLE_MS); };
 function getDoc(o) {
   touchDoc();
   if (live?.src === o.pdf) return live.p;
@@ -292,7 +294,8 @@ function getDoc(o) {
   const p = pdfjs.getDocument({ data: new Uint8Array(o.pdf.slice(0)), isEvalSupported: false, disableFontFace: true, useSystemFonts: false, enableXfa: false, isOffscreenCanvasSupported: false }).promise;
   live = { src: o.pdf, p }; return p;
 }
-const freeCanvas = (d) => { d.sharp = false; d.querySelectorAll("canvas").forEach((c) => { c.width = c.height = 0; c.remove(); }); liveDivs = liveDivs.filter((x) => x !== d); };
+const freeCanvas = (d) => { d.sharp = false; const tl = d.querySelector(".textLayer"); if (tl && (getSelection().isCollapsed || !getSelection().containsNode(tl, true))) tl.remove(); // gardée seulement si elle porte la sélection
+d.querySelectorAll("canvas").forEach((c) => { c.width = c.height = 0; c.remove(); }); liveDivs = liveDivs.filter((x) => x !== d); };
 // garde au plus MAX_LIVE pages dessinées: libère les plus éloignées du centre de l'écran (mémoire graphique)
 const trimLive = () => {
   const mid = pvEl.scrollTop + pvEl.clientHeight / 2;
@@ -315,15 +318,16 @@ async function render(buf, t) {
       const v = pg.getViewport({ scale: sc }), c = document.createElement("canvas");
       c.width = v.width; c.height = v.height; c.style.width = d.style.width;
       await pg.render({ canvasContext: c.getContext("2d"), viewport: v }).promise;
-      // ponytail: la couche reste après libération du canvas (la sélection survit au défilement), jetée au prochain rendu
-      if (!d.querySelector(".textLayer")) {
-        const tl = Object.assign(document.createElement("div"), { className: "textLayer" }); tl.style.setProperty("--scale-factor", d.s);
-        await new pdfjs.TextLayer({ textContentSource: await pg.getTextContent(), container: tl, viewport: pg.getViewport({ scale: d.s }) }).render();
-        if (!d.querySelector(".textLayer")) d.append(tl);
-      }
+      if (my === gen && d.vis) {
+        d.querySelectorAll("canvas").forEach((x) => { x.width = x.height = 0; x.remove(); }); d.prepend(c); d.sharp = true; liveDivs.push(d); trimLive();
+        d.busy = false; // image affichée d'abord; la couche de texte (sélection) vient ensuite
+        if (d.sharp && !d.querySelector(".textLayer")) {
+          const tl = Object.assign(document.createElement("div"), { className: "textLayer" }); tl.style.setProperty("--scale-factor", d.s);
+          await new pdfjs.TextLayer({ textContentSource: await pg.getTextContent(), container: tl, viewport: pg.getViewport({ scale: d.s }) }).render();
+          if (d.sharp && !d.querySelector(".textLayer")) d.append(tl);
+        }
+      } else { c.width = c.height = 0; }
       pg.cleanup();
-      if (my === gen && d.vis) { d.querySelectorAll("canvas").forEach((x) => { x.width = x.height = 0; x.remove(); }); d.prepend(c); d.sharp = true; liveDivs.push(d); trimLive(); }
-      else { c.width = c.height = 0; }
     } catch {} finally { d.busy = false; }
   }), { root: pv, rootMargin: "100px 0px" });
   for (let i = 1; i <= pdf.numPages; i++) {
@@ -337,6 +341,14 @@ async function render(buf, t) {
   window.__io?.disconnect(); window.__io = io; rz = myZ; t.pages = pdf.numPages; liveDivs = [];
   pv.replaceChildren(...ds); pv.scrollTop = top; pv.scrollLeft = left; ds.forEach((d) => io.observe(d)); updPage();
 }
+
+// fenêtre masquée ou réduite: on rend aussi la mémoire des pages dessinées, redessinées au retour
+let hideT, emptied = false;
+document.addEventListener("visibilitychange", () => {
+  clearTimeout(hideT);
+  if (document.hidden) hideT = setTimeout(() => { liveDivs.slice().forEach(freeCanvas); dropCaches(); emptied = true; }, 5000);
+  else if (emptied) { emptied = false; rerender(); }
+});
 
 // ---------- panneau d'erreurs (cliquable)
 const esc = (x) => x.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
@@ -641,6 +653,35 @@ async function pickMain(root) {
   main = tabs.find((t) => t.path === found[0]) || null; if (!main) return;
   localStorage.mainPath = main.path; renderTabs(); status("ok", tr("msg.mainSet", { name: main.name }));
 }
+// petit menu sous un bouton (même style que le menu d'orthographe): [clé de traduction, action]
+function dropMenu(btn, items) {
+  const m = $("spell"), r = btn.getBoundingClientRect();
+  m.replaceChildren(...items.map(([label, run]) => Object.assign(document.createElement("div"), { textContent: tr(label), onclick: () => { closeSpell(); run(); } })));
+  m.classList.add("on"); m.style.left = Math.min(r.left, innerWidth - m.offsetWidth - 8) + "px"; m.style.top = r.bottom + 4 + "px";
+}
+// ajout dans le (sous-)dossier affiché
+async function newInFolder() {
+  const here = folder + sub, p = await invoke("save_dialog", { name: "new.tex", dir: here });
+  if (!p) return;
+  const path = /\.[^./]+$/.test(p) ? p : p + ".tex";
+  // fichier déjà là: on l'ouvre, sans jamais le vider
+  if (!(await invoke("list_dir", { path: dir(path) })).some(([n]) => n === base(path))) {
+    try { await invoke("write_file", { path, text: "" }); } catch (e) { return status("err", tr("msg.saveFailed", { e })); }
+  }
+  await showFolder();
+  if (TEXT.test(path)) openPaths([path]);
+}
+async function importIntoFolder() {
+  const here = folder + sub, src = await invoke("pick_file");
+  if (!src) return;
+  const rel = await invoke("copy_into", { src, dir: here, sub: "." }); // une copie; renomme si le nom est pris
+  if (!rel) return status("err", tr("msg.saveFailed", { e: base(src) }));
+  await showFolder();
+  const path = here + "/" + rel.replace(/^\.\//, "");
+  if (TEXT.test(path)) openPaths([path]);
+  else status("ok", tr("msg.fileAdded", { name: base(path) }));
+}
+$("fadd").onclick = () => dropMenu($("fadd"), [["add.new", newInFolder], ["files.import", importIntoFolder]]);
 $("folder").onclick = () => setFiles(!filesOn);
 $("fclose").onclick = () => setFolder(null);
 addEventListener("focus", () => folder && showFolder()); // fichiers ajoutés/supprimés ailleurs
@@ -709,6 +750,56 @@ const tools = {
 $("vbar").onclick = (e) => tools[e.target.closest("button")?.dataset.a]?.();
 $("hsel").onchange = () => { ed.heading($("hsel").value); $("hsel").value = ""; };
 
+// couleur du texte et surlignage: palette [nom traduit, valeur LaTeX, aperçu] + couleur libre (voir color.js)
+const COLORS = {
+  text: [["red", "red", "#ff0000"], ["blue", "blue", "#0000ff"], ["green", "green!60!black", "#009900"], ["orange", "orange", "#ff8000"], ["violet", "violet", "#800080"]],
+  hl: [["yellow", "yellow", "#ffff00"], ["green", "green!40", "#99ff99"], ["blue", "cyan!30", "#b3ecfb"], ["pink", "pink", "#ffbfbf"], ["orange", "orange!50", "#ffbf80"]],
+};
+let ckind = "text";
+const lastCustom = {}; // dernière couleur libre, reproposée dans la palette (le sélecteur ne signale pas un choix identique)
+const closeColors = () => $("cpop").classList.remove("on");
+function applyColor(value, shown, done = true) {
+  let refused = false;
+  ed.transform((doc, from, to) => recolor(doc, from, to, ckind, value) || (refused = true, { from, to, insert: doc.slice(from, to), a: from, h: to }), done);
+  if (done) closeColors();
+  if (refused) return status("err", tr("msg.colorSplit"));
+  if (!value) return;
+  usePackages(...(ckind === "hl" ? ["xcolor", "soul"] : ["xcolor"]));
+  document.querySelector(`.cbtn[data-c=${ckind}]`).style.setProperty("--sw", shown);
+}
+// clic sur l'icône: palette avec "transparent" (enlève l'effet), les couleurs, et le sélecteur du système.
+// Le sélecteur système ne renvoie que des couleurs: son "transparent" ne serait pas détectable, d'où notre pastille.
+function openColors(btn) {
+  if ($("cpop").classList.contains("on") && ckind === btn.dataset.c) return closeColors();
+  ckind = btn.dataset.c;
+  const swatch = (title, css, value, cls = "") => {
+    const b = Object.assign(document.createElement("button"), { title, className: cls, onclick: () => applyColor(value, css) });
+    b.setAttribute("aria-label", title); b.style.setProperty("--sw", css); return b;
+  };
+  const custom = lastCustom[ckind], any = Object.assign(document.createElement("label"), { className: "any", title: tr("ui.customColor") });
+  const input = Object.assign(document.createElement("input"), { type: "color", value: custom || (ckind === "hl" ? "#c8e6ff" : "#1a73e8") });
+  input.setAttribute("aria-label", any.title);
+  input.onchange = () => applyColor((lastCustom[ckind] = input.value), input.value, false); // le sélecteur reste ouvert
+  any.append(input);
+  $("cpop").querySelector(".sws").replaceChildren(swatch(tr("ui.removeColor"), "transparent", null, "none"),
+    ...COLORS[ckind].map(([name, value, css]) => swatch(tr("color." + name), css, value)), ...(custom ? [swatch(custom, custom, custom)] : []), any);
+  const r = btn.getBoundingClientRect(); $("cpop").classList.add("on");
+  $("cpop").style.top = r.bottom + 4 + "px"; $("cpop").style.left = Math.min(r.left, innerWidth - $("cpop").offsetWidth - 8) + "px";
+}
+for (const b of document.querySelectorAll(".cbtn")) b.onclick = () => openColors(b);
+$("cpop").addEventListener("mousedown", (e) => { if (e.target.closest("button")) e.preventDefault(); }); // garde la sélection
+addEventListener("mousedown", (e) => { if (!e.target.closest("#cpop, .cbtn")) closeColors(); });
+addEventListener("keydown", (e) => { if (e.key === "Escape") closeColors(); });
+
+// ajoute au préambule du document principal les paquets absents
+function usePackages(...names) {
+  const o = own(cur), text = tabText(o), m = /\\documentclass[^\n]*\n/.exec(text);
+  const add = names.filter((n) => !new RegExp(`^[^%\\n]*\\\\usepackage[^{\\n]*\\{[^}]*\\b${n}\\b`, "m").test(text)).map((n) => `\\usepackage{${n}}\n`).join("");
+  if (!m || !add) return;
+  const at = m.index + m[0].length;
+  if (o === cur) return ed.insertAt(at, add);
+  o.state = o.state.update({ changes: { from: at, insert: add } }).state; o.dirty = true; renderTabs(); saveSession();
+}
 // Image déposée/choisie: copiée dans <projet>/figures/ si elle est ailleurs, puis \includegraphics dans un environnement figure.
 async function insertImages(paths) {
   const o = own(cur), texdir = o.path ? dir(o.path) : null, blocks = [];
@@ -718,9 +809,7 @@ async function insertImages(paths) {
     const stem = base(rel).replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9]+/g, "-");
     blocks.push(`\\begin{figure}[ht]\n  \\centering\n  \\includegraphics[width=0.8\\linewidth]{${rel}}\n  \\caption{\${}}\n  \\label{fig:${stem}}\n\\end{figure}\n`);
   }
-  if (cur === o && !/graphicx/.test(tabText(o))) { // le paquet doit être chargé dans le préambule
-    const m = /\\documentclass[^\n]*\n/.exec(tabText(o)); if (m) ed.insertAt(m.index + m[0].length, "\\usepackage{graphicx}\n");
-  }
+  if (cur === o) usePackages("graphicx");
   ed.insert(blocks.join("\n"), true);
   status("ok", paths.length > 1 ? tr("msg.imagesAdded", { n: paths.length }) : tr("msg.imageAdded", { name: base(paths[0]) }));
   if (!texdir) status("ok", tr("msg.imageUnsaved"));
@@ -816,7 +905,7 @@ listen("menu", (e) => acts[e.payload]?.());
 listen("open-paths", (e) => openPaths(e.payload));
 $("run").onclick = () => compile(cur);
 $("stop").onclick = () => invoke("stop_compile");
-$("add").onclick = () => newTab();
+$("add").onclick = () => dropMenu($("add"), ["add.new", "add.file", "add.folder"].map((label, i) => [label, acts[["new", "open", "open_folder"][i]]]));
 win.onCloseRequested((e) => { e.preventDefault(); quit(); });
 window.__TAURI__.webview.getCurrentWebview().onDragDropEvent((e) => {
   if (e.payload.type !== "drop") return;

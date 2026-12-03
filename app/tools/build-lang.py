@@ -6,6 +6,13 @@ import json, os
 LANGS = ["en", "fr", "es", "de"]
 T = """
 ui.outlineToggle|Show/hide the outline (⌥⌘O)|Afficher/masquer le plan (⌥⌘O)|Mostrar/ocultar el esquema (⌥⌘O)|Gliederung ein-/ausblenden (⌥⌘O)
+ui.addTitle|New or open…|Nouveau ou ouvrir…|Nuevo o abrir…|Neu oder öffnen…
+add.new|New file (⌘N)|Nouveau fichier (⌘N)|Archivo nuevo (⌘N)|Neue Datei (⌘N)
+add.file|Existing file…|Fichier existant…|Archivo existente…|Vorhandene Datei…
+add.folder|Existing folder… (⇧⌘O)|Dossier existant… (⇧⌘O)|Carpeta existente… (⇧⌘O)|Vorhandener Ordner… (⇧⌘O)
+files.add|Add a file to this folder|Ajouter un fichier à ce dossier|Añadir un archivo a esta carpeta|Datei zu diesem Ordner hinzufügen
+files.import|Copy an existing file here…|Copier ici un fichier existant…|Copiar aquí un archivo existente…|Vorhandene Datei hierher kopieren…
+msg.fileAdded|{name} added to the folder|{name} ajouté au dossier|{name} añadido a la carpeta|{name} zum Ordner hinzugefügt
 ui.newTitle|New (⌘N)|Nouveau (⌘N)|Nuevo (⌘N)|Neu (⌘N)
 ui.autosave|Auto-save|Enreg. auto|Autoguardado|Autospeichern
 ui.autosaveTip|Auto-save: files that already have a name are saved by themselves about a second after you stop typing|Enregistrement automatique : les fichiers déjà nommés sont enregistrés environ une seconde après que vous arrêtez de taper|Autoguardado: los archivos que ya tienen nombre se guardan solos un segundo después de dejar de escribir|Automatisch speichern: benannte Dateien werden etwa eine Sekunde nach dem Tippen gesichert
@@ -22,6 +29,18 @@ ui.dragResize|Drag to resize|Glisser pour redimensionner|Arrastrar para cambiar 
 ui.bold|Bold (⌘B)|Gras (⌘B)|Negrita (⌘B)|Fett (⌘B)
 ui.italic|Italic (⌘I)|Italique (⌘I)|Cursiva (⌘I)|Kursiv (⌘I)
 ui.underline|Underline (⌘U)|Souligné (⌘U)|Subrayado (⌘U)|Unterstrichen (⌘U)
+ui.colorTip|Text color|Couleur du texte|Color del texto|Textfarbe
+ui.highlightTip|Highlight|Surligner|Resaltar|Hervorheben
+ui.customColor|Custom color…|Couleur personnalisée…|Color personalizado…|Eigene Farbe…
+msg.colorSplit|Select the whole LaTeX command to change its color|Sélectionnez la commande LaTeX en entier pour changer sa couleur|Seleccione el comando LaTeX completo para cambiar su color|Wählen Sie den ganzen LaTeX-Befehl aus, um seine Farbe zu ändern
+ui.removeColor|Remove|Enlever|Quitar|Entfernen
+color.red|Red|Rouge|Rojo|Rot
+color.blue|Blue|Bleu|Azul|Blau
+color.green|Green|Vert|Verde|Grün
+color.orange|Orange|Orange|Naranja|Orange
+color.violet|Violet|Violet|Violeta|Violett
+color.yellow|Yellow|Jaune|Amarillo|Gelb
+color.pink|Pink|Rose|Rosa|Rosa
 ui.headingTip|Turn the current line into a heading|Transformer la ligne en titre|Convertir la línea en título|Zeile in Überschrift umwandeln
 ui.normalText|Normal text|Texte normal|Texto normal|Normaler Text
 ui.section|Section|Section|Sección|Abschnitt

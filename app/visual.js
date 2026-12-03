@@ -1,8 +1,9 @@
 // Mode "Visual" (façon Overleaf): le LaTeX reste du texte éditable, mais le balisage est masqué/stylé
 // et les formules sont rendues avec KaTeX tant que le curseur n'est pas dessus.
 import { Decoration, EditorView, WidgetType } from "@codemirror/view";
-import { StateField, Prec } from "@codemirror/state";
+import { StateField, Prec, EditorState } from "@codemirror/state";
 import katex from "katex";
+import { wrappers, cssColor, deletion } from "./src/color.js";
 
 const HEADS = { title: "vis-title", author: "vis-author", date: "vis-author", chapter: "vis-h1", section: "vis-h1", subsection: "vis-h2", subsubsection: "vis-h3", paragraph: "vis-h4" };
 const MARKS = { textbf: "vis-b", textit: "vis-i", emph: "vis-i", texttt: "vis-tt", underline: "vis-u", textsc: "vis-sc", textsl: "vis-i", textrm: "" };
@@ -127,6 +128,18 @@ function build(state) {
       if (!touch(a, c + 1)) repl.push([a, c + 1, Decoration.replace({ widget: new TextW(name.startsWith("cite") ? "[" + t.slice(o, c).replace(/\s*,\s*/g, ", ") + "]" : t.slice(o, c), "vis-chip") })]);
     }
   }
+  // couleur du texte et surlignage
+  const colors = wrappers(t);
+  for (const w of colors) {
+    if (inTaken(w.start) || inCom(w.start)) continue;
+    // jamais révélé, même curseur dessus (contrairement au gras…)
+    repl.push([w.start, w.inner, Decoration.replace({})], [w.stop, w.end, Decoration.replace({})]);
+    if (w.stop <= w.inner) continue;
+    // sur un surlignage: texte foncé (lisible en thème sombre), sauf si une couleur de texte l'entoure
+    const tinted = colors.some((x) => x.kind === "text" && x.inner <= w.start && x.stop >= w.end);
+    const style = w.kind === "text" ? `color:${cssColor(w.open[0])}` : `background-color:${cssColor(w.open[0])}${tinted ? "" : ";color:#1e1f22"}`;
+    add(w.inner, w.stop, Decoration.mark({ attributes: { style } }));
+  }
   // listes
   const ire2 = /^[ \t]*(\\item)(?:\s*\[([^\]\n]*)\])?/gm;
   while ((m = ire2.exec(t))) {
@@ -185,4 +198,20 @@ const theme = EditorView.theme({
   ".katex-display": { margin: "0.2em 0" },
 });
 
-export const visualExt = [field, Prec.high(theme), EditorView.editorAttributes.of({ class: "vis" })];
+// effacer ou remplacer ne doit pas emporter une accolade invisible (voir deletion)
+const guard = EditorState.transactionFilter.of((tr) => {
+  if (!tr.docChanged || !(tr.isUserEvent("delete") || tr.isUserEvent("input"))) return tr;
+  const changes = [];
+  tr.changes.iterChanges((from, to, _f, _t, text) => changes.push({ from, to, text: text.toString() }));
+  const [c] = changes;
+  if (changes.length !== 1 || c.from === c.to) return tr; // ponytail: curseurs multiples non protégés
+  const doc = tr.startState.doc.toString(), parts = deletion(doc, c.from, c.to, tr.isUserEvent("delete.forward"));
+  if (parts.length === 1 && parts[0][0] === c.from && parts[0][1] === c.to) return tr;
+  const at = parts[0]?.[0] ?? c.from;
+  return {
+    changes: parts.length ? parts.map(([from, to], i) => ({ from, to, insert: i ? "" : c.text })) : { from: at, insert: c.text },
+    selection: { anchor: at + c.text.length }, scrollIntoView: true, userEvent: tr.isUserEvent("delete") ? "delete" : "input",
+  };
+});
+
+export const visualExt = [guard, field, Prec.high(theme), EditorView.editorAttributes.of({ class: "vis" })];

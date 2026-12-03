@@ -113,11 +113,11 @@
   .prow input[type=number] { width:64px } .prow .tog { margin:0 } .pwords { display:flex; flex-wrap:wrap; gap:6px; padding:8px 0 }
   .pwords span { padding:2px 4px 2px 10px; border:1px solid var(--line); border-radius:99px; display:inline-flex; align-items:center; gap:4px } .pwords b { cursor:pointer; opacity:.6; width:16px; text-align:center } .pwords b:hover { opacity:1 }
   #ed { display:flex; flex-direction:column } #ed .cm-editor { flex:1 1 0; min-height:0; height:auto !important }
-  #vbar { display:flex; align-items:center; gap:2px; padding:3px 8px; flex:0 0 auto; border-bottom:1px solid var(--line); background:var(--bg); overflow-x:auto; scrollbar-width:none }
+  #vbar { display:flex; align-items:center; gap:6px; padding:4px 10px; flex:0 0 auto; border-bottom:1px solid var(--line); background:var(--bg); overflow-x:auto; scrollbar-width:none }
   #vbar button { height:24px; padding:0 8px; border:0; color:var(--muted); font-weight:500; white-space:nowrap }
   #vbar button:hover { background:var(--hover); color:var(--fg) } #vbar button b, #vbar button i, #vbar button u { color:var(--fg); font-size:13.5px }
   #vbar select { height:24px; border:1px solid var(--line); border-radius:6px; background:var(--ed); color:var(--fg); font:inherit; padding:0 4px; margin:0 4px; outline:none }
-  .vs { width:1px; height:16px; background:var(--line); margin:0 4px; flex:0 0 auto }
+  .vs { width:1px; height:16px; background:var(--line); margin:0 6px; flex:0 0 auto }
   #obar { width:4px; flex:0 0 auto; cursor:col-resize; margin-left:-2px; z-index:2; background:transparent; transition:background .15s }
   #obar:hover, #obar.on { background:var(--accent) } #outline.off + #obar { display:none }
   #tsb { align-self:center; margin:0 2px 0 8px; color:var(--muted) } #tsb.on { color:var(--accent) }
@@ -132,7 +132,7 @@
   #folder[hidden], #files[hidden] { display:none } #folder { max-width:180px; margin-right:4px; flex:0 0 auto } #folder span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap } #folder.on { color:var(--accent) }
   #folder svg { flex:0 0 auto } #folder .arr { width:12px; height:12px; transition:transform .15s } #folder.on .arr { transform:rotate(180deg) }
   #files { display:flex; align-items:flex-end; gap:6px; padding:0 8px; height:34px; flex:0 0 auto; background:var(--hdr, var(--bg)); border-bottom:1px solid var(--line) }
-  #files + #prog { margin-top:-2px } #fclose { align-self:center }
+  #files + #prog { margin-top:-2px } #fadd, #fclose { align-self:center }
   #flist { display:flex; align-items:flex-end; gap:2px; flex:1; min-width:0; overflow-x:auto; scrollbar-width:none; margin-bottom:-1px }
   #flist div { padding:5px 14px 6px; border:1px solid transparent; border-bottom:0; border-radius:8px 8px 0 0; cursor:default; white-space:nowrap; flex:0 0 auto; color:var(--muted); font-weight:500 }
   #flist div:hover { background:var(--hover); color:var(--fg) }
@@ -156,6 +156,12 @@
   .tog .trk::after { content:""; position:absolute; top:2px; left:2px; width:13px; height:13px; border-radius:50%; background:#fff; box-shadow:0 1px 2px #0005; transition:transform .15s }
   .tog.on .trk { background:var(--accent) } .tog.on .trk::after { transform:translateX(13px) }
   #vbar .tog { height:24px; margin-left:auto } #vbar .tog .trk { width:26px; height:15px } #vbar .tog.on .trk::after { transform:translateX(11px) } #vbar .tog .trk::after { width:11px; height:11px }
+  #vbar .cbtn { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; width:28px; padding:0; flex:0 0 auto; color:var(--fg) }
+  .cbtn svg { width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round } .cbtn i { width:16px; height:3px; border-radius:2px; background:var(--sw) }
+  #cpop { display:none; position:fixed; z-index:60; padding:8px; border-radius:9px; background:var(--panel); border:1px solid var(--line); box-shadow:0 10px 30px #0006; user-select:none } #cpop.on { display:block }
+  #cpop .sws { display:flex; gap:8px } #cpop .sws > * { position:relative; width:22px; height:22px; padding:0; border-radius:50%; border:1px solid #8886; background:var(--sw); cursor:pointer } #cpop .sws > :hover { outline:2px solid var(--accent); outline-offset:1px }
+  #cpop .sws .none { background:linear-gradient(45deg, transparent 45%, #e53935 45% 55%, transparent 55%) #fff } #cpop .sws .any { background:conic-gradient(red, yellow, lime, cyan, blue, magenta, red) }
+  #cpop input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer }
   #spell { display:none; position:fixed; z-index:60; min-width:170px; padding:4px; border-radius:9px; background:var(--panel); border:1px solid var(--line); box-shadow:0 10px 30px #0006 }
   #spell.on { display:block } #spell div { padding:5px 10px; border-radius:5px; cursor:pointer; white-space:nowrap } #spell div:hover { background:var(--hover) }
   #spell .sg { font-weight:600; color:var(--accent) } #spell .hd { cursor:default; color:var(--muted); font-size:11px } #spell hr { border:0; border-top:1px solid var(--line); margin:4px 0 }
@@ -217,7 +223,7 @@
   <button class="icon" id="tsb" data-i18n-title="ui.outlineToggle"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
   <button id="folder" data-i18n-title="ui.folderTip" hidden><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span></span><svg class="arr" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
   <div id="tabs"></div>
-  <button class="icon" id="add" data-i18n-title="ui.newTitle">+</button>
+  <button class="icon" id="add" data-i18n-title="ui.addTitle">+</button>
   <div data-tauri-drag-region class="sp"></div>
   <button id="asv" class="tog" role="switch" aria-checked="false" data-i18n-title="ui.autosaveTip"><span data-i18n="ui.autosave"></span><i class="trk"></i></button>
   <button id="acs" class="tog" role="switch" aria-checked="true" data-i18n-title="ui.autocompileTip"><span data-i18n="ui.autocompile"></span><i class="trk"></i></button>
@@ -226,12 +232,13 @@
   <button id="stop" data-i18n-title="ui.stopTip" hidden><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg><span data-i18n="ui.stop"></span></button>
   <button class="primary" id="run"data-i18n-title="ui.compileTip"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg><span id="runl" data-i18n="ui.compile"></span></button>
 </header>
-<div id="files" hidden><div id="flist"></div><button class="icon" id="fclose" data-i18n-title="ui.closeFolder">×</button></div>
+<div id="files" hidden><div id="flist"></div><button class="icon" id="fadd" data-i18n-title="files.add">+</button><button class="icon" id="fclose" data-i18n-title="ui.closeFolder">×</button></div>
 <div id="prog"></div>
 <main>
   <div id="outline"><div class="oh" data-i18n="ui.outline"></div><div id="olist"></div></div><div id="obar" data-i18n-title="ui.dragResize"></div>
   <div id="ed"><div id="vbar">
     <button data-a="bold" data-i18n-title="ui.bold"><b>B</b></button><button data-a="italic" data-i18n-title="ui.italic"><i>I</i></button><button data-a="underline" data-i18n-title="ui.underline"><u>U</u></button>
+    <button class="cbtn" data-c="text" data-i18n-title="ui.colorTip" style="--sw:#ff0000"><svg viewBox="0 0 24 24"><path d="M6 16L12 3l6 13M8.5 11h7"/></svg><i></i></button><button class="cbtn" data-c="hl" data-i18n-title="ui.highlightTip" style="--sw:#ffff00"><svg viewBox="0 0 24 24"><path d="M9 11l-5 5v2h6l3-3M9 11l7-8 5 5-8 7zM9 11l4 4"/></svg><i></i></button>
     <select id="hsel" data-i18n-title="ui.headingTip"><option value="" data-i18n="ui.normalText"></option><option value="section" data-i18n="ui.section"></option><option value="subsection" data-i18n="ui.subsection"></option><option value="subsubsection" data-i18n="ui.subsubsection"></option><option value="paragraph" data-i18n="ui.paragraph"></option></select>
     <span class="vs"></span>
     <button data-a="ul" data-i18n="ui.listBullet" data-i18n-title="ui.listBulletTip"></button><button data-a="ol" data-i18n="ui.listNum" data-i18n-title="ui.listNumTip"></button>
@@ -255,6 +262,7 @@
 </main>
 <footer><span id="pos"></span><span id="words"></span><span id="slang"></span></footer>
 <div id="upd" role="status" hidden><span id="updt"></span><button id="updb" data-i18n="update.download"></button><button class="icon" id="updx" data-i18n-title="ui.close">×</button></div>
+<div id="cpop"><div class="sws"></div></div>
 <div id="spell"></div>
 <div id="guide"><div class="gc"><button id="gx" class="icon" data-i18n-title="ui.close">×</button><div id="gbody"></div></div></div>
 <div id="prefs"><div class="gc pc"><button id="px" class="icon" data-i18n-title="ui.close">×</button><div id="pbody"></div></div></div>

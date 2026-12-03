@@ -164,6 +164,11 @@ export function createEditor(parent, { onChange, onCursor, onSync }) {
         before: view.state.sliceDoc(l.from, one ? m.from : w ? w.from : m.head) };
     },
     wrap: (b, a) => wrap(view, b, a),
+    // fn(texte, from, to) -> {from, to, insert, a, h}: remplacement autour de la sélection
+    transform(fn, focus = true) {
+      const r = view.state.selection.main, c = fn(view.state.doc.toString(), r.from, r.to);
+      view.dispatch({ changes: { from: c.from, to: c.to, insert: c.insert }, selection: { anchor: c.a, head: c.h } }); if (focus) view.focus();
+    },
     // transforme la ligne courante en titre `\\cmd{...}` ("" = texte normal)
     heading(cmd) {
       const l = view.state.doc.lineAt(view.state.selection.main.head), m = /^(\s*)\\(?:sub)*(?:section|paragraph|chapter)\*?\{(.*)\}\s*$/.exec(l.text);

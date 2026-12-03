@@ -30,6 +30,7 @@ MyLatex is a small desktop app (Tauri + Rust, ~55 MB, ~150–300 MB RAM) that co
 | 🧯 **Readable errors** | Error cards with line jump, red underlines in the code, warning counter |
 | 📑 **Projects** | Tabs, outline sidebar, multi-file projects, drag & drop images → `\includegraphics`, auto-save, session restore |
 | 🗂 **Folders** | Open a whole folder (⇧⌘O): its files as tabs, main document picked automatically; files changed elsewhere are reloaded and never silently overwritten |
+| 🖍 **Colors** | Text color and highlighting from the toolbar, preset or custom, shown in Visual mode |
 | 📋 **PDF preview** | Select and copy text; stop a long compile with ⌘. |
 | 🔔 **Updates** | Notifies you of new releases (can be turned off) |
 | 📄 **Templates** | article, ICML, NeurIPS, IEEE, beamer, CV, letter (all compile offline) |

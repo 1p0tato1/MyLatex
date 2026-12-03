@@ -1,6 +1,6 @@
 {
   "productName": "MyLatex",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "identifier": "app.mylatex.desktop",
   "build": {
     "frontendDist": "../src"

@@ -22,5 +22,5 @@ Requirements: Rust (stable), Node 20+, Xcode command-line tools.
 Edit the table in `app/tools/build-lang.py`, then `python3 app/tools/build-lang.py` regenerates `app/src/lang/*.json`. To add a language, add a column and an entry in `LANGS` (`app/src/i18n.js`).
 
 ## Releasing
-`app/tools/release.sh` builds `dist/MyLatex.app` and `dist/MyLatex.dmg`. `app/tools/publish-release.sh vX.Y.Z` uploads the DMG to a GitHub Release.
+`app/tools/release.sh dev` builds and launches `dist/MyLatex Dev.app` (separate settings and cache, needs Pillow for its icon). `app/tools/release.sh` builds `dist/MyLatex.app` and `dist/MyLatex.dmg`. `app/tools/publish-release.sh vX.Y.Z` uploads the DMG to a GitHub Release.
 Please keep the app light: RAM and startup time are features.

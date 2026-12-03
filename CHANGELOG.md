@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.5.0
+
+### New
+- **Text color and highlighting** from the editor toolbar: preset or custom colors, and a transparent swatch that removes the effect, even from part of a colored passage. The needed packages (`xcolor`, `soul`) are added to the preamble.
+- **Visual mode shows colors and highlights**, with the LaTeX commands hidden.
+- **Add files to an open folder:** the + button of the folder bar creates a new file or copies an existing one.
+- The **+ button** next to the tabs now offers a new file, an existing file or an existing folder.
+
+### Improved
+- **Smoother PDF preview:** pages appear before their selectable text is built, and off-screen text layers are released.
+- **Lower memory use:** the PDF engine and SyncTeX index are released after 15 s of inactivity, drawn pages are released while the window is hidden, and page images are smaller at high zoom.
+
+### Development
+- `app/tools/release.sh dev` builds "MyLatex Dev", a test copy with its own settings and cache that runs next to the installed app.
+
 ## 0.4.0
 
 ### New

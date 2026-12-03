@@ -42,10 +42,12 @@ fn watchdog(pid: u32, done: Arc<AtomicBool>, limit: Duration) -> std::thread::Jo
     })
 }
 
+// "MyLatex Dev" (tools/release.sh dev) a ses propres dossiers: fermer l'une ne vide rien chez l'autre.
+const DIR: &str = if option_env!("MYLATEX_DEV").is_some() { "mylatex-dev" } else { "mylatex" };
 fn cache() -> PathBuf {
-    PathBuf::from(std::env::var("HOME").unwrap_or_else(|_| "/tmp".into())).join("Library/Caches/mylatex")
+    PathBuf::from(std::env::var("HOME").unwrap_or_else(|_| "/tmp".into())).join("Library/Caches").join(DIR)
 }
-fn scratch() -> PathBuf { std::env::temp_dir().join("mylatex") }
+fn scratch() -> PathBuf { std::env::temp_dir().join(DIR) }
 
 fn tectonic() -> PathBuf {
     let exe = std::env::current_exe().unwrap_or_default();

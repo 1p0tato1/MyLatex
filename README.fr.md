@@ -28,6 +28,7 @@ MyLatex est une petite application (Tauri + Rust, ~55 Mo, ~150–300 Mo de RAM) 
 - 🧯 **Erreurs lisibles** : cartes cliquables, soulignement dans le code, compteur de warnings
 - 📑 **Projets** : onglets, plan du document, multi-fichiers, glisser-déposer d'images, sauvegarde auto, restauration de session
 - 🗂 **Dossiers** : ouvrir un dossier entier (⇧⌘O), ses fichiers en onglets, document principal détecté ; les fichiers modifiés ailleurs sont rechargés, jamais écrasés sans prévenir
+- 🖍 **Couleurs** : couleur du texte et surlignage depuis la barre d'outils, visibles en mode Visuel
 - 📋 **Aperçu PDF** : sélectionner et copier du texte ; arrêter une compilation trop longue avec ⌘.
 - 🔔 **Mises à jour** : signale les nouvelles versions (désactivable)
 - 📄 **Modèles** : article, ICML, NeurIPS, IEEE, beamer, CV, lettre
