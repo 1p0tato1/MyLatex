@@ -3,6 +3,7 @@ use std::{fs, io::{BufRead, BufReader, Read, Write}, path::{Path, PathBuf}, proc
 use tauri::{ipc::Response, menu::{CheckMenuItem, CheckMenuItemBuilder, MenuBuilder, MenuItemBuilder, SubmenuBuilder},
     AppHandle, Emitter, Manager, RunEvent, State, Wry};
 use std::collections::HashMap;
+use tauri_plugin_updater::UpdaterExt;
 use rfd::{AsyncMessageDialog, MessageButtons, MessageDialogResult, MessageLevel};
 
 struct Checks { auto: CheckMenuItem<Wry>, spell: CheckMenuItem<Wry>, autosave: CheckMenuItem<Wry>, keep: CheckMenuItem<Wry>,
@@ -121,6 +122,16 @@ fn quit(app: AppHandle) { app.exit(0) }
 // Version réelle de l'app: celle du tag, passée par tools/release.sh (sinon Cargo.toml)
 #[tauri::command]
 fn app_version() -> &'static str { option_env!("MYLATEX_VERSION").unwrap_or(env!("CARGO_PKG_VERSION")) }
+
+// Télécharge la dernière version (latest.json de la Release), vérifie sa signature et remplace l'app. Le JS redémarre ensuite.
+#[tauri::command]
+async fn install_update(app: AppHandle) -> Result<(), String> {
+    let found = app.updater().map_err(|e| e.to_string())?.check().await.map_err(|e| e.to_string())?;
+    found.ok_or("no update")?.download_and_install(|_, _| {}, || {}).await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn restart(app: AppHandle) { app.restart() }
 
 #[tauri::command]
 fn open_releases() { let _ = Command::new("open").arg("https://github.com/1p0tato1/MyLatex/releases/latest").status(); }
@@ -401,9 +412,10 @@ fn build_menu(app: &AppHandle, labels: &HashMap<String, String>) -> tauri::Resul
 fn main() {
     std::thread::spawn(seed);
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| { let c = build_menu(app.handle(), &HashMap::new())?; app.manage(Mutex::new(c)); Ok(()) })
         .on_menu_event(|app, e| { let _ = app.emit("menu", e.id().as_ref()); })
-        .invoke_handler(tauri::generate_handler![set_menu_labels, set_lang_check, set_slang_check, copy_into, pick_file, synctex, set_theme_check, set_keep, set_check, take_pending, quit, stop_compile, app_version, open_releases, reveal, read_file, write_file,
+        .invoke_handler(tauri::generate_handler![set_menu_labels, set_lang_check, set_slang_check, copy_into, pick_file, synctex, set_theme_check, set_keep, set_check, take_pending, quit, stop_compile, app_version, install_update, restart, open_releases, reveal, read_file, write_file,
             open_dialog, folder_dialog, list_dir, save_dialog, ask_save, export_pdf, compile])
         .build(tauri::generate_context!())
         .expect("tauri")

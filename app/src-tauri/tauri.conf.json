@@ -1,9 +1,15 @@
 {
   "productName": "MyLatex",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "identifier": "app.mylatex.desktop",
   "build": {
     "frontendDist": "../src"
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEZCNjNEQzYzMTVFNEU4NjIKUldSaTZPUVZZOXhqKzNaNFdHd3BHWkNNdzBmekdqR3ZHZi9hMkhnMUdjaVIzL1JUWlZCSnhaYmMK",
+      "endpoints": ["https://github.com/1p0tato1/MyLatex/releases/latest/download/latest.json"]
+    }
   },
   "app": {
     "withGlobalTauri": true,

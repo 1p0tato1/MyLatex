@@ -24,5 +24,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: MyLatex-dmg, path: dist/MyLatex.dmg }
       - if: github.ref_type == 'tag'
-        run: gh release create "$GITHUB_REF_NAME" dist/MyLatex.dmg --generate-notes --title "MyLatex $GITHUB_REF_NAME"
+        run: app/tools/update-package.sh "$PWD/dist/MyLatex.app" "$GITHUB_REF_NAME" "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME"
+        env: { TAURI_SIGNING_PRIVATE_KEY: "${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}" }
+      - if: github.ref_type == 'tag'
+        run: gh release create "$GITHUB_REF_NAME" dist/MyLatex.dmg dist/MyLatex.app.tar.gz dist/latest.json --generate-notes --title "MyLatex $GITHUB_REF_NAME"
         env: { GH_TOKEN: "${{ github.token }}" }

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0
+
+### New
+- **In-app updates:** when a new version is published, the **Update** button downloads it, checks its signature, replaces the app and restarts. Open tabs and unsaved drafts come back.
+
+Installing 0.6.0 itself is still manual; later versions update from inside the app.
+
 ## 0.5.0
 
 ### New

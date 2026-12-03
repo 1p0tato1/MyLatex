@@ -1015,7 +1015,17 @@ function setUpdCheck(on) {
   updOn = on; localStorage.updates = on ? "1" : "0";
   if (on) checkUpdate(); else { latest = null; $("upd").hidden = true; }
 }
-$("updb").onclick = () => invoke("open_releases");
+$("updb").onclick = async () => {
+  const b = $("updb"); b.disabled = true; $("updt").textContent = tr("update.installing", { v: latest });
+  try {
+    await invoke("install_update");
+    await autosaveAll(); saveSession(); // les brouillons non enregistrés reviennent avec la session
+    await new Promise((r) => setTimeout(r, 1000)); // laisse WebKit écrire localStorage
+    await invoke("restart");
+  } catch (e) { // app lancée depuis le .dmg, hors ligne, etc.: installation manuelle
+    b.disabled = false; showUpdate(); status("err", tr("update.failed", { e })); invoke("open_releases");
+  }
+};
 $("updx").onclick = () => ($("upd").hidden = true); // revient au prochain lancement
 
 // ---------- démarrage

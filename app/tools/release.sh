@@ -8,14 +8,16 @@
 #   xcrun notarytool store-credentials mylatex-notary --apple-id VOTRE@ID --team-id TEAMID --password MOT_DE_PASSE_SPECIFIQUE_APP
 set -euo pipefail
 cd "$(dirname "$0")/.."
-ROOT="$(cd .. && pwd)"; DIST="$ROOT/dist"; APP="$DIST/MyLatex.app"; VERSION="${VERSION:-0.5.0}"; VERSION="${VERSION#v}"
+ROOT="$(cd .. && pwd)"; DIST="$ROOT/dist"; APP="$DIST/MyLatex.app"; VERSION="${VERSION:-0.6.0}"; VERSION="${VERSION#v}"
 ID="${DEVELOPER_ID:--}"
 NAME="MyLatex"; BUNDLE="app.mylatex.desktop"; DEV=""
 if [ "${1:-}" = dev ]; then
   DEV=1; NAME="MyLatex Dev"; BUNDLE="app.mylatex.desktop.dev"; APP="$DIST/$NAME.app"; ID="-"
-  export MYLATEX_DEV=1 TAURI_CONFIG="{\"productName\":\"$NAME\",\"identifier\":\"$BUNDLE\"}"
+  export MYLATEX_DEV=1
 fi
 
+# la version compilée doit être celle annoncée: le module de mise à jour la compare à latest.json
+export TAURI_CONFIG="{\"productName\":\"$NAME\",\"identifier\":\"$BUNDLE\",\"version\":\"$VERSION\"}"
 echo "▶ compilation (release)"; (cd src-tauri && MYLATEX_VERSION="$VERSION" cargo build --release)
 if [ -n "$DEV" ]; then rm -rf "$APP"; else rm -rf "$DIST"; fi; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp src-tauri/target/release/mylatex "$APP/Contents/MacOS/mylatex"

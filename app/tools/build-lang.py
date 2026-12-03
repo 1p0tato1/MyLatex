@@ -80,7 +80,9 @@ ui.close|Close (Esc)|Fermer (Échap)|Cerrar (Esc)|Schließen (Esc)
 ui.folderTip|Show/hide the files of the open folder|Afficher/masquer les fichiers du dossier ouvert|Mostrar/ocultar los archivos de la carpeta abierta|Dateien des geöffneten Ordners ein-/ausblenden
 ui.closeFolder|Close folder|Fermer le dossier|Cerrar carpeta|Ordner schließen
 update.available|A new version of MyLatex is available ({v})|Une nouvelle mise à jour de MyLatex est disponible ({v})|Hay una nueva versión de MyLatex ({v})|Eine neue Version von MyLatex ist verfügbar ({v})
-update.download|Download|Télécharger|Descargar|Herunterladen
+update.download|Update|Mettre à jour|Actualizar|Aktualisieren
+update.installing|Downloading MyLatex {v}…|Téléchargement de MyLatex {v}…|Descargando MyLatex {v}…|MyLatex {v} wird heruntergeladen…
+update.failed|Update failed, download it manually ({e})|Mise à jour impossible, téléchargez-la à la main ({e})|Error al actualizar, descárguela manualmente ({e})|Update fehlgeschlagen, bitte manuell laden ({e})
 ui.stop|Stop|Arrêter|Detener|Stopp
 ui.stopTip|Stop the compilation (⌘.)|Arrêter la compilation (⌘.)|Detener la compilación (⌘.)|Kompilierung anhalten (⌘.)
 msg.reloaded|{name} reloaded from disk|{name} rechargé depuis le disque|{name} recargado desde el disco|{name} neu geladen
