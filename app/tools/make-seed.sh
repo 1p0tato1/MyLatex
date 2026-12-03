@@ -17,5 +17,20 @@ cat > "$W/common.tex" <<'TEX'
 \usepackage[utf8]{inputenc}\usepackage[T1]{fontenc}\usepackage{lmodern,amsmath,amssymb,amsthm,mathtools,graphicx,xcolor,hyperref,booktabs,tabularx,multirow,array,float,subcaption,enumitem,geometry,fancyhdr,natbib,algorithm,algorithmic,listings,tikz,pgfplots,siunitx,microtype,url,cleveref,babel,csquotes,setspace,caption,titlesec}
 \begin{document}Hello $\int_0^1 x\,dx$ \textbf{bold} \emph{it}\end{document}
 TEX
-for f in "$W"/*.tex; do echo "▶ $(basename "$f")"; (cd "$W" && TECTONIC_CACHE_DIR="$SEED" "$T" "$f" >/dev/null 2>&1) || echo "  (échec ignoré)"; done
-echo 6 > "$SEED/.seed-v"; rm -rf "$W"; du -sh "$SEED"
+# 3) les langues de l'interface et les encadrés tcolorbox (un document par langue: un échec n'emporte pas les autres)
+for l in french spanish ngerman english; do
+  printf '%s\n' '\documentclass{article}' '\usepackage[T1]{fontenc}\usepackage{lmodern}' "\\usepackage[$l]{babel}" '\usepackage[most]{tcolorbox}' '\begin{document}\tableofcontents\section{A} \textbf{b} \emph{i} $x^2$ \begin{tcolorbox}[title=T]x\end{tcolorbox}\end{document}' > "$W/lang-$l.tex"
+done
+# 4) polices Latin Modern à toutes les tailles courantes (texte et maths, 10/11/12 pt)
+for pt in 10 11 12; do
+  { printf '%s\n' "\\documentclass[${pt}pt]{article}" '\usepackage[T1]{fontenc}\usepackage{lmodern,amsmath,amssymb}' '\begin{document}'
+    for s in tiny scriptsize footnotesize small normalsize large Large LARGE huge Huge; do
+      printf '%s\n' "{\\$s a \\textbf{b \\textit{c}} \\textit{d} \\texttt{e} \\textsc{f} \$x_{i_j}^2 \\sum \\mathbb{R}\\mathcal{F}\\mathrm{D}\\mathbf{v}\\mathtt{t} \\lesssim \\gtrsim \\square \\nmid \\mathfrak{g} \\approx\$ \\textsuperscript{re}\\par}"
+    done
+    printf '%s\n' '\end{document}'; } > "$W/fonts-$pt.tex"
+done
+# le serveur de paquets lâche parfois: 3 essais (le cache garde ce qui est déjà arrivé), et un paquet incomplet arrête le build
+for f in "$W"/*.tex; do echo "▶ $(basename "$f")"; ok=; for essai in 1 2 3; do (cd "$W" && TECTONIC_CACHE_DIR="$SEED" "$T" "$f" >/dev/null 2>&1) && { ok=1; break; }; done
+  [ -n "$ok" ] || { case "$f" in */lang-*|*/fonts-*) echo "échec: $(basename "$f")"; exit 1 ;; *) echo "  (échec ignoré)" ;; esac; }
+done
+echo 7 > "$SEED/.seed-v"; rm -rf "$W"; du -sh "$SEED"

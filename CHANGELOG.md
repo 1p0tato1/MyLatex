@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.1
+
+### Fixed
+- **`\usepackage[french]{babel}` failed with “Unknown option 'french'”** on a fresh install: French, English, German and Spanish are now bundled, along with `tcolorbox` and common 10/11/12 pt fonts.
+- A missing babel language, or a font missing at PDF creation, is now detected and offered for download.
+
 ## 0.6.0
 
 ### New

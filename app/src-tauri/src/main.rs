@@ -251,6 +251,18 @@ fn missing_files(log: &str) -> Vec<String> {
             if !n.is_empty() && !v.contains(&n) { v.push(n); }
         }
     }
+    // langue absente: babel dit "Unknown option 'french' ... the language definition file french.ldf was not found"
+    for l in log.lines() {
+        if let Some(n) = l.split("language definition file ").nth(1).and_then(|r| r.split_whitespace().next()) {
+            if n.ends_with(".ldf") && !v.iter().any(|x| x == n) { v.push(n.into()); }
+        }
+    }
+    // police vectorielle absente (conversion en PDF): "... kpathsea library can find this font: msam10.pfb"
+    for l in log.lines() {
+        if let Some(n) = l.split("library can find this font: ").nth(1).map(str::trim) {
+            if !n.is_empty() && !v.iter().any(|x| x == n) { v.push(n.into()); }
+        }
+    }
     for l in log.lines().filter(|l| l.contains("not found")) {
         if let (Some(a), Some(b)) = (l.find('`'), l.find('\'')) {
             if b > a + 1 { let n = l[a + 1..b].to_string(); if !n.contains('#') && !v.contains(&n) { v.push(n); } } // "#1.#2" = macro TeX, pas un fichier
@@ -437,6 +449,13 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_missing_babel_language_is_reported_as_a_file_to_download() {
+        let log = "! Package babel Error: Unknown option 'french'. Either you misspelled it\n(babel)                or the language definition file french.ldf was not found.\n";
+        assert_eq!(super::missing_files(log), ["french.ldf"]);
+        assert_eq!(super::missing_files("warning: >> Please check if kpathsea library can find this font: msam10.pfb\n"), ["msam10.pfb"]);
+    }
+
     #[test]
     fn watchdog_kills_a_process_that_exceeds_the_limit() {
         use std::{sync::{atomic::AtomicBool, Arc}, time::Duration};
