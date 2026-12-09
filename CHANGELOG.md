@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.3
+
+### New
+- **Search in the PDF:** the magnifier above the preview, or ⌘F after clicking in it.
+- **Table button:** choose rows and columns.
+- **Paste an image** (⌘V) into the code: it is saved in `figures/` and inserted as a figure.
+- **Visual mode shows PNG and JPEG figures.**
+- **Update banner with a progress bar and percentage.** It is used by updates that start from this version.
+- The built-in guide (English and French) covers the recent features.
+
 ## 0.6.2
 
 ### Improved

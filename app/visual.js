@@ -40,6 +40,21 @@ class TextW extends WidgetType {
   toDOM(view) { const s = document.createElement("span"); s.className = this.cls; s.textContent = this.text; return clickable(s, view, this.text); }
 }
 
+class FigW extends WidgetType {
+  constructor(path) { super(); this.path = path; }
+  eq(o) { return o.path === this.path; }
+  toDOM(view) {
+    const el = document.createElement("span"); el.className = "vis-chip"; el.textContent = this.path;
+    window.__figure?.(this.path).then((url) => {
+      if (!url) return; // PDF ou introuvable: la pastille avec le nom reste
+      const img = Object.assign(document.createElement("img"), { src: url, alt: this.path, className: "vis-fig" });
+      img.onload = () => view.requestMeasure();
+      el.className = ""; el.replaceChildren(img);
+    });
+    return clickable(el, view, this.path);
+  }
+}
+
 // ---- utilitaires de scan
 const closeBrace = (t, i) => { // i = index juste après "{"; renvoie l'index de la "}" correspondante (ou -1)
   for (let d = 1; i < t.length; i++) {
@@ -139,6 +154,12 @@ function build(state) {
     const tinted = colors.some((x) => x.kind === "text" && x.inner <= w.start && x.stop >= w.end);
     const style = w.kind === "text" ? `color:${cssColor(w.open[0])}` : `background-color:${cssColor(w.open[0])}${tinted ? "" : ";color:#1e1f22"}`;
     add(w.inner, w.stop, Decoration.mark({ attributes: { style } }));
+  }
+  // figures
+  const fre = /\\includegraphics\*?(?:\[[^\]\n]*\])?\{([^}\n]+)\}/g;
+  while ((m = fre.exec(t))) {
+    const a = m.index, b = a + m[0].length;
+    if (!inTaken(a) && !inCom(a) && !touch(a, b)) repl.push([a, b, Decoration.replace({ widget: new FigW(m[1]) })]);
   }
   // listes
   const ire2 = /^[ \t]*(\\item)(?:\s*\[([^\]\n]*)\])?/gm;

@@ -13,6 +13,11 @@ add.folder|Existing folder… (⇧⌘O)|Dossier existant… (⇧⌘O)|Carpeta ex
 files.add|Add a file to this folder|Ajouter un fichier à ce dossier|Añadir un archivo a esta carpeta|Datei zu diesem Ordner hinzufügen
 files.import|Copy an existing file here…|Copier ici un fichier existant…|Copiar aquí un archivo existente…|Vorhandene Datei hierher kopieren…
 msg.fileAdded|{name} added to the folder|{name} ajouté au dossier|{name} añadido a la carpeta|{name} zum Ordner hinzugefügt
+ui.table|Table|Tableau|Tabla|Tabelle
+ui.tableTip|Insert a table: choose rows and columns|Insérer un tableau : choisir lignes et colonnes|Insertar una tabla: elegir filas y columnas|Tabelle einfügen: Zeilen und Spalten wählen
+ui.pdfFind|Search in the PDF|Chercher dans le PDF|Buscar en el PDF|Im PDF suchen
+ui.prevHit|Previous result|Résultat précédent|Resultado anterior|Vorheriger Treffer
+ui.nextHit|Next result|Résultat suivant|Resultado siguiente|Nächster Treffer
 ui.newTitle|New (⌘N)|Nouveau (⌘N)|Nuevo (⌘N)|Neu (⌘N)
 ui.autosave|Auto-save|Enreg. auto|Autoguardado|Autospeichern
 ui.autosaveTip|Auto-save: files that already have a name are saved by themselves about a second after you stop typing|Enregistrement automatique : les fichiers déjà nommés sont enregistrés environ une seconde après que vous arrêtez de taper|Autoguardado: los archivos que ya tienen nombre se guardan solos un segundo después de dejar de escribir|Automatisch speichern: benannte Dateien werden etwa eine Sekunde nach dem Tippen gesichert
@@ -82,6 +87,7 @@ ui.closeFolder|Close folder|Fermer le dossier|Cerrar carpeta|Ordner schließen
 update.available|A new version of MyLatex is available ({v})|Une nouvelle mise à jour de MyLatex est disponible ({v})|Hay una nueva versión de MyLatex ({v})|Eine neue Version von MyLatex ist verfügbar ({v})
 update.download|Update|Mettre à jour|Actualizar|Aktualisieren
 update.installing|Downloading MyLatex {v}…|Téléchargement de MyLatex {v}…|Descargando MyLatex {v}…|MyLatex {v} wird heruntergeladen…
+update.restarting|Installed, restarting…|Installée, redémarrage…|Instalada, reiniciando…|Installiert, Neustart…
 update.failed|Update failed, download it manually ({e})|Mise à jour impossible, téléchargez-la à la main ({e})|Error al actualizar, descárguela manualmente ({e})|Update fehlgeschlagen, bitte manuell laden ({e})
 ui.stop|Stop|Arrêter|Detener|Stopp
 ui.stopTip|Stop the compilation (⌘.)|Arrêter la compilation (⌘.)|Detener la compilación (⌘.)|Kompilierung anhalten (⌘.)

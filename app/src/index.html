@@ -138,7 +138,10 @@
   #flist div:hover { background:var(--hover); color:var(--fg) }
   #flist div.on { background:var(--ed); color:var(--fg); border-color:var(--line); box-shadow:inset 0 2px 0 var(--accent) }
   #flist div.main::before { content:"◆ "; color:var(--accent); font-size:10px } #flist div.dirty::after { content:" ●"; color:var(--accent); font-size:10px }
-  #upd { position:fixed; left:12px; bottom:34px; z-index:40; display:flex; align-items:center; gap:10px; padding:8px 8px 8px 14px; border-radius:10px; background:var(--panel); border:1px solid var(--accent); box-shadow:0 10px 30px #0006 }
+  #upd { position:fixed; left:12px; bottom:34px; z-index:40; width:min(360px, calc(100vw - 24px)); padding:10px 10px 10px 14px; border-radius:12px; background:var(--panel); border:1px solid var(--accent); box-shadow:0 10px 30px #0006 }
+  #upd .uh { display:flex; align-items:center; gap:10px } #updt { flex:1; font-weight:600 } #updn { color:var(--muted); font-variant-numeric:tabular-nums } #updb[hidden], #updx[hidden], #updp[hidden] { display:none }
+  #updp { height:6px; margin:10px 4px 2px 0; border-radius:99px; background:var(--line); overflow:hidden } #updp i { display:block; height:100%; width:0; border-radius:99px; background:var(--accent); transition:width .2s }
+  #updp.busy i { width:35%; animation:updbusy 1.1s ease-in-out infinite } @keyframes updbusy { from { transform:translateX(-100%) } to { transform:translateX(290%) } }
   #upd[hidden] { display:none }
   #stop[hidden] { display:none } #stop svg { fill:var(--err-fg); stroke:var(--err-fg); width:12px; height:12px }
   #st.warn::before { background:#e5a50a } #st.clickable { cursor:pointer }
@@ -162,6 +165,13 @@
   #cpop .sws { display:flex; gap:8px } #cpop .sws > * { position:relative; width:22px; height:22px; padding:0; border-radius:50%; border:1px solid #8886; background:var(--sw); cursor:pointer } #cpop .sws > :hover { outline:2px solid var(--accent); outline-offset:1px }
   #cpop .sws .none { background:linear-gradient(45deg, transparent 45%, #e53935 45% 55%, transparent 55%) #fff } #cpop .sws .any { background:conic-gradient(red, yellow, lime, cyan, blue, magenta, red) }
   #cpop input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer }
+  #pfind { display:flex; align-items:center; gap:6px; padding:4px 10px; border-bottom:1px solid var(--line); background:var(--bg) } #pfind[hidden] { display:none }
+  #pfind input { flex:1; max-width:260px; height:24px; border:1px solid var(--line); border-radius:6px; background:var(--ed); color:var(--fg); font:inherit; padding:0 8px; outline:none }
+  #pfn { min-width:4.5em; color:var(--muted); font-variant-numeric:tabular-nums }
+  .hit.keep { animation:none }
+  #tgrid { display:none; position:fixed; z-index:60; padding:8px; border-radius:9px; background:var(--panel); border:1px solid var(--line); box-shadow:0 10px 30px #0006; text-align:center; color:var(--muted); font-size:11.5px } #tgrid.on { display:block }
+  #tgrid .cells { display:grid; grid-template-columns:repeat(6, 18px); gap:3px; margin-bottom:4px } #tgrid button { width:18px; height:18px; padding:0; border:1px solid var(--line); border-radius:3px; background:var(--ed) } #tgrid button.on { background:var(--accent) }
+  .vis-fig { display:inline-block; max-width:100%; max-height:320px; vertical-align:middle; border-radius:4px; background:#fff; cursor:pointer }
   #spell { display:none; position:fixed; z-index:60; min-width:170px; padding:4px; border-radius:9px; background:var(--panel); border:1px solid var(--line); box-shadow:0 10px 30px #0006 }
   #spell.on { display:block } #spell div { padding:5px 10px; border-radius:5px; cursor:pointer; white-space:nowrap } #spell div:hover { background:var(--hover) }
   #spell .sg { font-weight:600; color:var(--accent) } #spell .hd { cursor:default; color:var(--muted); font-size:11px } #spell hr { border:0; border-top:1px solid var(--line); margin:4px 0 }
@@ -246,7 +256,7 @@
     <span class="vs"></span>
     <button data-a="math" data-i18n="ui.inline" data-i18n-title="ui.inlineTip"></button><button data-a="dmath" data-i18n="ui.display" data-i18n-title="ui.displayTip"></button>
     <span class="vs"></span>
-    <button data-a="cite" data-i18n="ui.cite" data-i18n-title="ui.citeTip"></button><button data-a="ref" data-i18n="ui.ref" data-i18n-title="ui.refTip"></button><button data-a="img" data-i18n="ui.image" data-i18n-title="ui.imageTip"></button>
+    <button data-a="table" data-i18n="ui.table" data-i18n-title="ui.tableTip"></button><button data-a="cite" data-i18n="ui.cite" data-i18n-title="ui.citeTip"></button><button data-a="ref" data-i18n="ui.ref" data-i18n-title="ui.refTip"></button><button data-a="img" data-i18n="ui.image" data-i18n-title="ui.imageTip"></button>
     <select id="slsel" data-i18n-title="ui.spellLangTip"><option value="auto" data-i18n="ui.langAuto"></option><option value="en">English</option><option value="fr">Français</option></select>
     <button id="spb" class="tog" role="switch" aria-checked="true" data-i18n-title="ui.spellTip"><span data-i18n="ui.spelling"></span><i class="trk"></i></button>
   </div></div><div id="bar"></div>
@@ -254,7 +264,8 @@
     <div id="pvbar"><button id="zo" data-i18n-title="ui.zoomOut">−</button><button id="zl" data-i18n-title="ui.zoomReset">100%</button><button id="zi" data-i18n-title="ui.zoomIn">+</button>
       <span class="sep"></span><button id="syncb" data-i18n-title="ui.showInPdfTip"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>&nbsp;<span data-i18n="ui.showInPdf"></span></button>
       <i></i><button id="pp" data-i18n-title="ui.prevPage">‹</button><span><span data-i18n="ui.page"></span> <b id="pn">–</b> / <span id="pt">–</span></span><button id="np" data-i18n-title="ui.nextPage">›</button><i></i>
-      <span class="sep"></span><button id="dlpdf" data-i18n-title="ui.downloadTip"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16"/></svg>&nbsp;PDF</button></div>
+      <span class="sep"></span><button id="pfb" data-i18n-title="ui.pdfFind"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></button><button id="dlpdf" data-i18n-title="ui.downloadTip"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16"/></svg>&nbsp;PDF</button></div>
+    <div id="pfind" hidden><input id="pfq" type="search" spellcheck="false" data-i18n-title="ui.pdfFind"><span id="pfn" aria-live="polite"></span><button id="pfp" data-i18n-title="ui.prevHit">‹</button><button id="pfx" data-i18n-title="ui.nextHit">›</button><button id="pfc" data-i18n-title="ui.close">×</button></div>
     <div id="pv"></div><div id="dl"></div>
     <div id="err"><header><i class="dot"></i><strong id="errt"></strong><span id="errc"></span><i class="sp"></i>
       <button class="txt" id="rawb" data-i18n="ui.fullLog"></button><button id="errx" data-i18n-title="ui.dismiss">×</button></header>
@@ -262,9 +273,10 @@
   </div>
 </main>
 <footer><span id="pos"></span><span id="words"></span><span id="slang"></span></footer>
-<div id="upd" role="status" hidden><span id="updt"></span><button id="updb" data-i18n="update.download"></button><button class="icon" id="updx" data-i18n-title="ui.close">×</button></div>
+<div id="upd" role="status" hidden><div class="uh"><span id="updt"></span><span id="updn"></span><button class="primary" id="updb" data-i18n="update.download"></button><button class="icon" id="updx" data-i18n-title="ui.close">×</button></div><div id="updp" role="progressbar" aria-valuemin="0" aria-valuemax="100" hidden><i></i></div></div>
 <div id="cpop"><div class="sws"></div></div>
 <div id="spell"></div>
+<div id="tgrid"><div class="cells"></div><span></span></div>
 <div id="guide"><div class="gc"><button id="gx" class="icon" data-i18n-title="ui.close">×</button><div id="gbody"></div></div></div>
 <div id="prefs"><div class="gc pc"><button id="px" class="icon" data-i18n-title="ui.close">×</button><div id="pbody"></div></div></div>
 <script>

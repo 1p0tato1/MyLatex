@@ -1,0 +1,12 @@
+import assert from "node:assert";
+import { matches } from "./src/pdfsearch.js";
+import { table } from "./src/table.js";
+const item = (str, x = 10, y = 700) => ({ str, width: str.length * 5, height: 10, transform: [1, 0, 0, 1, x, y] });
+const found = matches([item("Été comme ÉTÉ"), item("rien")], 800, "ete");
+assert.equal(found.length, 2);
+assert.deepEqual([found[0].x, found[0].y, found[0].w], [10, 90, 15]);
+assert.equal(matches([item("abc")], 800, "").length, 0);
+const t = table(3, 2);
+assert.ok(t.includes("\\begin{tabular}{ll}"));
+assert.equal(t.match(/\$\{\} & \$\{\} \\\\\n/g).length, 3);
+console.log("ok");

@@ -127,7 +127,17 @@ fn app_version() -> &'static str { option_env!("MYLATEX_VERSION").unwrap_or(env!
 #[tauri::command]
 async fn install_update(app: AppHandle) -> Result<(), String> {
     let found = app.updater().map_err(|e| e.to_string())?.check().await.map_err(|e| e.to_string())?;
-    found.ok_or("no update")?.download_and_install(|_, _| {}, || {}).await.map_err(|e| e.to_string())
+    // progression envoyée au bandeau: 0..100, puis 101 = téléchargé, installation en cours
+    let (progress, installing) = (app.clone(), app.clone());
+    let (mut done, mut last) = (0u64, None);
+    found.ok_or("no update")?.download_and_install(
+        move |chunk, total| {
+            done += chunk as u64;
+            let pct = total.filter(|t| *t > 0).map(|t| (done * 100 / t).min(100));
+            if pct.is_some() && pct != last { last = pct; let _ = progress.emit("update-progress", pct); }
+        },
+        move || { let _ = installing.emit("update-progress", 101); },
+    ).await.map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -144,6 +154,27 @@ fn read_file(path: String) -> Option<String> { fs::read_to_string(path).ok() }
 
 #[tauri::command]
 fn write_file(path: String, text: String) -> Result<(), String> { fs::write(path, text).map_err(|e| e.to_string()) }
+
+// Octets d'une image, pour l'aperçu des figures en mode Visuel
+#[tauri::command]
+fn read_bytes(path: String) -> Result<Response, String> { fs::read(path).map(Response::new).map_err(|e| e.to_string()) }
+
+// Image collée: <dir>/figures/capture-N.<ext>, sans jamais écraser un fichier existant
+#[tauri::command]
+fn save_image(dir: String, ext: String, bytes: Vec<u8>) -> Result<String, String> {
+    let ext = if ext == "jpg" { "jpg" } else { "png" };
+    let figures = Path::new(&dir).join("figures");
+    fs::create_dir_all(&figures).map_err(|e| e.to_string())?;
+    for n in 1..10_000 {
+        let path = figures.join(format!("capture-{n}.{ext}"));
+        match fs::OpenOptions::new().write(true).create_new(true).open(&path) {
+            Ok(mut f) => { f.write_all(&bytes).map_err(|e| e.to_string())?; return Ok(path.to_string_lossy().into()); }
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
+            Err(e) => return Err(e.to_string()),
+        }
+    }
+    Err("too many captures".into())
+}
 
 // Sélection multiple de .tex
 #[tauri::command]
@@ -427,7 +458,7 @@ fn main() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| { let c = build_menu(app.handle(), &HashMap::new())?; app.manage(Mutex::new(c)); Ok(()) })
         .on_menu_event(|app, e| { let _ = app.emit("menu", e.id().as_ref()); })
-        .invoke_handler(tauri::generate_handler![set_menu_labels, set_lang_check, set_slang_check, copy_into, pick_file, synctex, set_theme_check, set_keep, set_check, take_pending, quit, stop_compile, app_version, install_update, restart, open_releases, reveal, read_file, write_file,
+        .invoke_handler(tauri::generate_handler![set_menu_labels, set_lang_check, set_slang_check, copy_into, pick_file, synctex, set_theme_check, set_keep, set_check, take_pending, quit, stop_compile, app_version, install_update, restart, open_releases, reveal, read_file, write_file, read_bytes, save_image,
             open_dialog, folder_dialog, list_dir, save_dialog, ask_save, export_pdf, compile])
         .build(tauri::generate_context!())
         .expect("tauri")
@@ -449,6 +480,17 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn pasted_images_never_overwrite_each_other() {
+        let d = std::env::temp_dir().join(format!("mylatex-img-{}", std::process::id()));
+        let dir = d.to_string_lossy().to_string();
+        let a = super::save_image(dir.clone(), "png".into(), vec![1]).unwrap();
+        let b = super::save_image(dir, "../x".into(), vec![2]).unwrap();
+        assert!(a.ends_with("figures/capture-1.png") && b.ends_with("figures/capture-2.png"));
+        assert_eq!((std::fs::read(a).unwrap(), std::fs::read(b).unwrap()), (vec![1], vec![2]));
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
     #[test]
     fn a_missing_babel_language_is_reported_as_a_file_to_download() {
         let log = "! Package babel Error: Unknown option 'french'. Either you misspelled it\n(babel)                or the language definition file french.ldf was not found.\n";

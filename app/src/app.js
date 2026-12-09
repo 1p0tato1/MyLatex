@@ -4,6 +4,8 @@ import { createEditor } from "./editor.js";
 import { newVersion } from "./update.js";
 import { diskState, diff, norm } from "./disk.js";
 import { recolor } from "./color.js";
+import { matches } from "./pdfsearch.js";
+import { table } from "./table.js";
 pdfjs.GlobalWorkerOptions.workerSrc = "./pdf.worker.min.mjs";
 const { invoke } = window.__TAURI__.core;
 const { listen } = window.__TAURI__.event;
@@ -341,6 +343,7 @@ async function render(buf, t) {
   if (my !== gen) return;
   window.__io?.disconnect(); window.__io = io; rz = myZ; t.pages = pdf.numPages; liveDivs = [];
   pv.replaceChildren(...ds); pv.scrollTop = top; pv.scrollLeft = left; ds.forEach((d) => io.observe(d)); updPage();
+  if (pfHits[pfAt] && !$("pfind").hidden) showHit(pfHits[pfAt].p, pfHits[pfAt].rect, true, false); // pages recréées: on remet la surbrillance
 }
 
 // fenêtre masquée ou réduite: on rend aussi la mémoire des pages dessinées, redessinées au retour
@@ -479,12 +482,12 @@ const tagPath = (o, sy, tag) => (sy.tags[tag] === "texput" ? o.path : sy.tags[ta
 // éditeur → PDF: surligne la ligne (et le mot sous le curseur si on le retrouve dans le texte du PDF)
 const escRe = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const wordRe = (w) => new RegExp("(?<![\\p{L}\\p{N}])" + escRe(w) + "(?![\\p{L}\\p{N}])", "gu");
-function showHit(p, rect) {
+function showHit(p, rect, keep = false, scroll = true) { // keep: reste affiché (recherche) au lieu de s'effacer
   const d = pvEl.children[p - 1]; if (!d) return;
-  pvEl.scrollTo({ top: d.offsetTop + rect.y * d.s - pvEl.clientHeight / 3, behavior: "smooth" });
-  const hit = document.createElement("div"); hit.className = "hit";
+  if (scroll) pvEl.scrollTo({ top: d.offsetTop + rect.y * d.s - pvEl.clientHeight / 3, behavior: "smooth" });
+  const hit = document.createElement("div"); hit.className = keep ? "hit keep" : "hit";
   Object.assign(hit.style, { left: rect.x * d.s - 3 + "px", top: rect.y * d.s - 2 + "px", width: rect.w * d.s + 6 + "px", height: rect.h * d.s + 4 + "px" });
-  d.append(hit); setTimeout(() => hit.remove(), 2300);
+  d.append(hit); if (!keep) setTimeout(() => hit.remove(), 2300);
 }
 // occurrences de `needle` dans le texte de la page p (ordre de lecture), éventuellement limitées à une zone
 async function pageOcc(doc, p, needle, zone) {
@@ -497,6 +500,42 @@ async function pageOcc(doc, p, needle, zone) {
   }
   pg.cleanup(); return out;
 }
+
+// ---------- recherche dans le PDF (bouton loupe, ou ⌘F après un clic dans l'aperçu)
+let pfHits = [], pfAt = -1, pfRun = 0, inPdfPane = false;
+addEventListener("mousedown", (e) => (inPdfPane = !!e.target.closest("#right")), true);
+const pfClear = () => pvEl.querySelectorAll(".hit.keep").forEach((h) => h.remove());
+function pfShow(i) {
+  pfClear();
+  if (!pfHits.length) { pfAt = -1; $("pfn").textContent = $("pfq").value ? "0/0" : ""; return; }
+  pfAt = (i + pfHits.length) % pfHits.length;
+  $("pfn").textContent = `${pfAt + 1}/${pfHits.length}`;
+  const { p, rect } = pfHits[pfAt];
+  showHit(p, rect, true);
+}
+async function pfSearch() {
+  const my = ++pfRun, needle = $("pfq").value, o = own(cur), found = [];
+  if (needle && o.pdf) {
+    const doc = await getDoc(o);
+    for (let p = 1; p <= doc.numPages && my === pfRun; p++) {
+      const pg = await doc.getPage(p), tc = await pg.getTextContent();
+      for (const rect of matches(tc.items, pg.getViewport({ scale: 1 }).height, needle)) found.push({ p, rect });
+      pg.cleanup(); touchDoc();
+    }
+  }
+  if (my !== pfRun) return; // frappe plus récente
+  pfHits = found; pfShow(0);
+}
+const pfOpen = () => { $("pfind").hidden = false; $("pfq").focus(); $("pfq").select(); if ($("pfq").value) pfSearch(); };
+const pfClose = () => { $("pfind").hidden = true; pfRun++; pfClear(); };
+$("pfb").onclick = () => ($("pfind").hidden ? pfOpen() : pfClose());
+$("pfc").onclick = pfClose;
+$("pfq").oninput = pfSearch;
+$("pfx").onclick = () => pfShow(pfAt + 1); $("pfp").onclick = () => pfShow(pfAt - 1);
+$("pfq").onkeydown = (e) => {
+  if (e.key === "Enter") { e.preventDefault(); pfShow(pfAt + (e.shiftKey ? -1 : 1)); }
+  else if (e.key === "Escape") { e.stopPropagation(); pfClose(); }
+};
 
 // Éditeur → PDF: du mot (ou de la sélection) sous le curseur à sa place dans le PDF.
 // 1) SyncTeX donne la zone du paragraphe/ligne; 2) dans cette zone on retrouve la n-ième occurrence du mot (n = rang dans la ligne source);
@@ -759,10 +798,26 @@ const tools = {
   bold: () => ed.wrap("\\textbf{", "}"), italic: () => ed.wrap("\\textit{", "}"), underline: () => ed.wrap("\\underline{", "}"),
   ul: () => ed.list("itemize"), ol: () => ed.list("enumerate"),
   math: () => ed.wrap("$", "$"), dmath: () => ed.wrap("\\[\n  ", "\n\\]"),
+  table: () => openTable(),
   cite: () => ed.insert("\\cite{${}}"), ref: () => ed.insert("\\ref{${}}"),
   img: async () => { const p = await invoke("pick_file"); if (p) /\.(png|jpe?g|pdf)$/i.test(p) ? insertImages([p]) : status("err", tr("msg.chooseImage")); },
 };
 $("vbar").onclick = (e) => tools[e.target.closest("button")?.dataset.a]?.();
+const tCells = Array.from({ length: 48 }, (_, i) => {
+  const b = document.createElement("button"), r = Math.floor(i / 6) + 1, c = (i % 6) + 1;
+  const paint = () => { tCells.forEach((x, j) => x.classList.toggle("on", Math.floor(j / 6) < r && j % 6 < c)); $("tgrid").querySelector("span").textContent = `${r} × ${c}`; };
+  b.onmouseenter = b.onfocus = paint; b.setAttribute("aria-label", `${r} × ${c}`);
+  b.onmousedown = (e) => e.preventDefault(); // garde le curseur dans le code
+  b.onclick = () => { $("tgrid").classList.remove("on"); usePackages("booktabs"); ed.insert(table(r, c), true); };
+  return b;
+});
+$("tgrid").querySelector(".cells").replaceChildren(...tCells);
+function openTable() {
+  const g = $("tgrid"), r = $("vbar").querySelector("[data-a=table]").getBoundingClientRect();
+  g.classList.toggle("on"); g.style.top = r.bottom + 4 + "px"; g.style.left = Math.min(r.left, innerWidth - 150) + "px";
+}
+addEventListener("mousedown", (e) => { if (!e.target.closest("#tgrid, [data-a=table]")) $("tgrid").classList.remove("on"); });
+addEventListener("keydown", (e) => { if (e.key === "Escape") $("tgrid").classList.remove("on"); });
 $("hsel").onchange = () => { ed.heading($("hsel").value); $("hsel").value = ""; };
 
 // couleur du texte et surlignage: palette [nom traduit, valeur LaTeX, aperçu] + couleur libre (voir color.js)
@@ -830,6 +885,38 @@ async function insertImages(paths) {
   if (!texdir) status("ok", tr("msg.imageUnsaved"));
 }
 
+// ⌘V d'une image (capture d'écran…): enregistrée dans <projet>/figures/ puis insérée comme figure
+$("ed").addEventListener("paste", async (e) => {
+  const file = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith("image/"))?.getAsFile();
+  if (!file) return; // texte: collage normal
+  e.preventDefault(); e.stopPropagation();
+  const o = own(cur);
+  if (!o.path) return status("err", tr("msg.saveFirst"));
+  try {
+    const path = await invoke("save_image", { dir: dir(o.path), ext: file.type === "image/jpeg" ? "jpg" : "png", bytes: [...new Uint8Array(await file.arrayBuffer())] });
+    await insertImages([path]);
+  } catch (err) { status("err", tr("msg.saveFailed", { e: err })); }
+}, true);
+
+// aperçu des figures du mode Visuel: chemin tel qu'écrit dans \includegraphics -> URL d'image (null si illisible ou PDF)
+const figures = new Map();
+window.__figure = (rel) => {
+  const o = cur && own(cur);
+  if (!o?.path) return Promise.resolve(null);
+  const full = rel.startsWith("/") ? rel : dir(o.path) + "/" + rel;
+  if (!figures.has(full)) figures.set(full, (async () => {
+    for (const p of /\.[^./]+$/.test(full) ? [full] : [".png", ".jpg", ".jpeg"].map((x) => full + x)) {
+      const type = /\.png$/i.test(p) ? "image/png" : /\.jpe?g$/i.test(p) ? "image/jpeg" : null;
+      if (!type) return null;
+      try { return URL.createObjectURL(new Blob([await invoke("read_bytes", { path: p })], { type })); } catch {}
+    }
+    return null;
+  })());
+  return figures.get(full);
+};
+// au retour dans l'app, les images ont pu changer
+addEventListener("focus", () => { for (const p of figures.values()) p.then((u) => u && URL.revokeObjectURL(u)); figures.clear(); });
+
 // ---------- compilation
 async function compile(t = cur, online = false) {
   clearTimeout(timer);
@@ -843,7 +930,7 @@ async function compile(t = cur, online = false) {
     // un fichier inclus modifié doit être sur le disque pour que \input le voie
     if (t !== o && t.dirty && t.path) await writeTab(t, true);
     const buf = await invoke("compile", { id: o.id, path: o.path, text: tabText(o), online });
-    o.pdf = buf; o.ok = true; o.log = ""; o.sync = null; o.warns = warns.slice(); o.diag = o.warns;
+    o.pdf = buf; pfHits = []; o.ok = true; o.log = ""; o.sync = null; o.warns = warns.slice(); o.diag = o.warns;
     if (files > 5) { exp.f = files; exp.mb = Math.max(mb, 1); localStorage.exp = JSON.stringify(exp); }
     if (own(cur) === o) await render(buf, o);
   } catch (e) {
@@ -894,7 +981,7 @@ const acts = {
   export: () => exportPdf(cur),
   both: async () => { if (cur.path || (await saveAs(cur))) { await save(cur); exportPdf(cur, cur.path.replace(/\.tex$/i, "") + ".pdf"); } },
   reveal: () => cur.path && invoke("reveal", { path: cur.path }),
-  undo: () => ed.undo(), redo: () => ed.redo(), find: () => ed.find(), find_next: () => ed.next(), find_prev: () => ed.prev(),
+  undo: () => ed.undo(), redo: () => ed.redo(), find: () => (inPdfPane && own(cur).pdf ? pfOpen() : ed.find()), find_next: () => (inPdfPane && !$("pfind").hidden ? pfShow(pfAt + 1) : ed.next()), find_prev: () => (inPdfPane && !$("pfind").hidden ? pfShow(pfAt - 1) : ed.prev()),
   goto: () => ed.gotoLine(), comment: () => ed.comment(),
   compile: () => compile(cur),
   stop: () => busy && invoke("stop_compile"),
@@ -1030,15 +1117,26 @@ function setUpdCheck(on) {
   updOn = on; localStorage.updates = on ? "1" : "0";
   if (on) checkUpdate(); else { latest = null; $("upd").hidden = true; }
 }
+// pct: -1 = taille inconnue, 0..100 = téléchargement, 101 = installation puis redémarrage
+function updProgress(pct) {
+  const bar = $("updp"), loading = pct >= 0 && pct <= 100;
+  bar.hidden = false; bar.classList.toggle("busy", !loading); bar.firstElementChild.style.width = loading ? pct + "%" : "";
+  loading ? bar.setAttribute("aria-valuenow", pct) : bar.removeAttribute("aria-valuenow");
+  $("updt").textContent = tr(pct > 100 ? "update.restarting" : "update.installing", { v: latest });
+  $("updn").textContent = loading ? pct + " %" : "";
+}
+const updIdle = (idle) => { $("updb").hidden = $("updx").hidden = !idle; if (idle) { $("updp").hidden = true; $("updn").textContent = ""; } };
+listen("update-progress", (e) => updProgress(e.payload));
 $("updb").onclick = async () => {
-  const b = $("updb"); b.disabled = true; $("updt").textContent = tr("update.installing", { v: latest });
+  updIdle(false); updProgress(-1);
   try {
     await invoke("install_update");
+    updProgress(101);
     await autosaveAll(); saveSession(); // les brouillons non enregistrés reviennent avec la session
     await new Promise((r) => setTimeout(r, 1000)); // laisse WebKit écrire localStorage
     await invoke("restart");
   } catch (e) { // app lancée depuis le .dmg, hors ligne, etc.: installation manuelle
-    b.disabled = false; showUpdate(); status("err", tr("update.failed", { e })); invoke("open_releases");
+    updIdle(true); showUpdate(); status("err", tr("update.failed", { e })); invoke("open_releases");
   }
 };
 $("updx").onclick = () => ($("upd").hidden = true); // revient au prochain lancement
