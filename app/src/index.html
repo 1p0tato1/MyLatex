@@ -194,6 +194,7 @@
   .textLayer { position:absolute; left:0; top:0; z-index:1; overflow:clip; line-height:1; text-align:left; transform-origin:0 0; -webkit-user-select:text; user-select:text }
   .textLayer :is(span, br) { position:absolute; color:transparent; white-space:pre; cursor:text; transform-origin:0 0 }
   .textLayer span.markedContent { top:0; height:0 } .textLayer ::selection { background:#3574f055 }
+  ::highlight(pdfsel) { background:#3574f055 } /* règle séparée: un moteur qui ne connaît pas ::highlight ne doit pas perdre ::selection */
   .hit { z-index:2; position:absolute; pointer-events:none; border-radius:3px; background:#facc1566; outline:2px solid #facc15;
     animation:hit 2.2s ease-out forwards }
   @keyframes hit { 0%,55% { opacity:1 } 100% { opacity:0 } }

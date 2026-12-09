@@ -294,7 +294,8 @@ function getDoc(o) {
   const p = pdfjs.getDocument({ data: new Uint8Array(o.pdf.slice(0)), isEvalSupported: false, disableFontFace: true, useSystemFonts: false, enableXfa: false, isOffscreenCanvasSupported: false }).promise;
   live = { src: o.pdf, p }; return p;
 }
-const freeCanvas = (d) => { d.sharp = false; const tl = d.querySelector(".textLayer"); if (tl && (getSelection().isCollapsed || !getSelection().containsNode(tl, true))) tl.remove(); // gardée seulement si elle porte la sélection
+let pdfSel = null; // sélection de texte du PDF, gardée quand le clic suivant va dans le code (voir plus bas)
+const freeCanvas = (d) => { d.sharp = false; const tl = d.querySelector(".textLayer"); if (tl && !(getSelection().containsNode(tl, true) || pdfSel?.intersectsNode(tl))) tl.remove(); // gardée seulement si elle porte la sélection
 d.querySelectorAll("canvas").forEach((c) => { c.width = c.height = 0; c.remove(); }); liveDivs = liveDivs.filter((x) => x !== d); };
 // garde au plus MAX_LIVE pages dessinées: libère les plus éloignées du centre de l'écran (mémoire graphique)
 const trimLive = () => {
@@ -435,6 +436,20 @@ $("dlpdf").onclick = () => acts.export();
 
 // ---------- page courante / navigation
 const pvEl = $("pv");
+
+// ---------- sélection dans le PDF: un document web n'a qu'une sélection, et cliquer dans le code l'efface.
+// On mémorise donc celle du PDF, on la redessine (CSS Highlight) pendant qu'on est dans le code, et ⌘C la copie si le code n'a rien de sélectionné.
+const pdfHl = () => (window.CSS?.highlights ? CSS.highlights : null);
+document.addEventListener("selectionchange", () => {
+  const s = getSelection(), inPdf = !s.isCollapsed && pvEl.contains(s.anchorNode) && pvEl.contains(s.focusNode);
+  if (inPdf) { pdfSel = s.getRangeAt(0).cloneRange(); pdfHl()?.delete("pdfsel"); }
+  else if (pdfSel && !pdfSel.collapsed && pdfHl()) pdfHl().set("pdfsel", new Highlight(pdfSel));
+});
+pvEl.addEventListener("mousedown", () => { pdfSel = null; pdfHl()?.delete("pdfsel"); }); // nouvelle sélection ou simple clic: l'ancienne disparaît
+document.addEventListener("copy", (e) => {
+  if (!pdfSel || pdfSel.collapsed || !ed.state().selection.main.empty || pvEl.contains(document.activeElement)) return;
+  e.clipboardData.setData("text/plain", pdfSel.toString()); e.preventDefault();
+});
 const pageNow = () => { let n = 1; [...pvEl.children].forEach((d, i) => { if (d.offsetTop <= pvEl.scrollTop + pvEl.clientHeight / 3) n = i + 1; }); return n; };
 function updPage() { const n = pvEl.children.length; $("pn").textContent = n ? pageNow() : "–"; $("pt").textContent = n || "–"; }
 const goPage = (n) => { const d = pvEl.children[Math.min(Math.max(n, 1), pvEl.children.length) - 1]; d && pvEl.scrollTo({ top: d.offsetTop - 12, behavior: "smooth" }); };

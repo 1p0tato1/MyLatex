@@ -8,7 +8,7 @@
 #   xcrun notarytool store-credentials mylatex-notary --apple-id VOTRE@ID --team-id TEAMID --password MOT_DE_PASSE_SPECIFIQUE_APP
 set -euo pipefail
 cd "$(dirname "$0")/.."
-ROOT="$(cd .. && pwd)"; DIST="$ROOT/dist"; APP="$DIST/MyLatex.app"; VERSION="${VERSION:-0.6.1}"; VERSION="${VERSION#v}"
+ROOT="$(cd .. && pwd)"; DIST="$ROOT/dist"; APP="$DIST/MyLatex.app"; VERSION="${VERSION:-0.6.2}"; VERSION="${VERSION#v}"
 ID="${DEVELOPER_ID:--}"
 NAME="MyLatex"; BUNDLE="app.mylatex.desktop"; DEV=""
 if [ "${1:-}" = dev ]; then

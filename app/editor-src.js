@@ -8,6 +8,7 @@ import { StreamLanguage, syntaxHighlighting, HighlightStyle, bracketMatching, in
 import { stex } from "@codemirror/legacy-modes/mode/stex";
 import { searchKeymap, highlightSelectionMatches, openSearchPanel, findNext, findPrevious, gotoLine } from "@codemirror/search";
 import { tags as t } from "@lezer/highlight";
+import { searchCount } from "./search-count.js";
 
 const hl = HighlightStyle.define([
   { tag: t.tagName, color: "var(--c-cmd)" },
@@ -109,6 +110,7 @@ export function createEditor(parent, { onChange, onCursor, onSync }) {
     EditorState.languageData.of(() => [{ commentTokens: { line: "%" } }]),
     syntaxHighlighting(hl), theme,
     keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, indentWithTab, { key: "Mod-/", run: toggleComment }]),
+    searchCount,
     EditorView.updateListener.of((u) => {
       if (u.docChanged) onChange();
       if (u.docChanged || u.selectionSet) onCursor(u.state);

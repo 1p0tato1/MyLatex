@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.2
+
+### Improved
+- **Find (⌘F)** now shows the current match and the total (3/12).
+- **Text selected in the PDF stays visible** when you click back into the code, and ⌘C copies it while nothing is selected in the code.
+
 ## 0.6.1
 
 ### Fixed
