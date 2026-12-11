@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.4
+
+### Fixed
+- **Visual mode:** clicking at the end of a line no longer puts the cursor on the next line (it happened below equations).
+- **Full screen:** the top bar now uses the space left free for the window buttons.
+
 ## 0.6.3
 
 ### New

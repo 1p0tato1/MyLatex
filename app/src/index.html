@@ -67,6 +67,7 @@
   body { margin:0; height:100vh; display:flex; flex-direction:column; background:var(--bg); color:var(--fg);
     font:13px/1.4 Inter, -apple-system, BlinkMacSystemFont, system-ui, sans-serif; -webkit-font-smoothing:antialiased }
   header { display:flex; align-items:stretch; gap:2px; padding:0 8px 0 78px; /* place des boutons macOS (barre de titre masquée) */ background:var(--hdr, var(--bg)); border-bottom:1px solid var(--line); height:38px }
+  :root.fs > body > header { padding-left:8px } /* plein écran: les boutons macOS disparaissent */
   #tabs { display:flex; flex:0 1 auto; min-width:0; overflow-x:auto; scrollbar-width:none }
   .tab { display:flex; align-items:center; gap:7px; max-width:220px; padding:0 8px 0 14px; color:var(--muted); font-weight:500;
     cursor:default; white-space:nowrap; flex:0 0 auto; border-bottom:3px solid transparent; position:relative; top:0 }

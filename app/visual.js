@@ -214,9 +214,10 @@ const theme = EditorView.theme({
   ".vis-bullet": { display: "inline-block", width: "1.1em", textIndent: "0", color: "var(--muted)" },
   ".vis-chip": { color: "var(--accent)", fontFamily: "Inter, system-ui, sans-serif", fontSize: "0.82em", background: "color-mix(in srgb, var(--accent) 14%, transparent)", borderRadius: "4px", padding: "0 5px", cursor: "pointer" },
   ".vis-math": { display: "inline-block", verticalAlign: "baseline" },
-  ".vis-dmath": { display: "block", textAlign: "center", margin: "0.3em 0", overflowX: "auto", overflowY: "hidden" },
+  // jamais de marge verticale sur un bloc: CodeMirror ne la mesure pas et les clics tombent une ligne trop bas
+  ".vis-dmath": { display: "block", textAlign: "center", padding: "0.5em 0", overflowX: "auto", overflowY: "hidden" },
   ".katex": { fontSize: "1.05em" },
-  ".katex-display": { margin: "0.2em 0" },
+  ".katex-display": { margin: "0" },
 });
 
 // effacer ou remplacer ne doit pas emporter une accolade invisible (voir deletion)

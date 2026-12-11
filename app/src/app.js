@@ -10,6 +10,8 @@ pdfjs.GlobalWorkerOptions.workerSrc = "./pdf.worker.min.mjs";
 const { invoke } = window.__TAURI__.core;
 const { listen } = window.__TAURI__.event;
 const win = window.__TAURI__.window.getCurrentWindow();
+const syncFullscreen = () => win.isFullscreen().then((f) => document.documentElement.classList.toggle("fs", f), () => {});
+win.onResized(syncFullscreen); syncFullscreen();
 const $ = (i) => document.getElementById(i);
 
 const TEMPLATE = String.raw`\documentclass[11pt]{article}
