@@ -12,6 +12,7 @@
 "ui.pdfFind": "Search in the PDF",
 "ui.prevHit": "Previous result",
 "ui.nextHit": "Next result",
+"msg.missingChar": "Character {c} is missing from the font: it will not appear in the PDF",
 "ui.newTitle": "New (⌘N)",
 "ui.autosave": "Auto-save",
 "ui.autosaveTip": "Auto-save: files that already have a name are saved by themselves about a second after you stop typing",

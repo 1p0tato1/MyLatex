@@ -194,7 +194,7 @@ const field = StateField.define({
 });
 
 const theme = EditorView.theme({
-  ".cm-content": { fontFamily: "'Source Serif 4', Georgia, 'Times New Roman', serif", fontSize: "calc(var(--fs, 13px) * 1.3)", lineHeight: "1.75", maxWidth: "780px", margin: "0 auto", padding: "24px 28px" },
+  ".cm-content": { fontFamily: "'Source Serif 4', Georgia, 'Times New Roman', serif", fontSize: "calc(var(--fs, 13px) * 1.3)", lineHeight: "1.75", padding: "24px 28px" },
   ".cm-scroller": { fontFamily: "inherit" },
   ".vis-h1": { fontSize: "1.55em", fontWeight: "700", lineHeight: "1.4", padding: "0.6em 0 0.1em", fontFamily: "Inter, system-ui, sans-serif" },
   ".vis-h2": { fontSize: "1.3em", fontWeight: "650", padding: "0.5em 0 0.05em", fontFamily: "Inter, system-ui, sans-serif" },

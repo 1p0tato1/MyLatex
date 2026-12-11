@@ -12,6 +12,7 @@
 "ui.pdfFind": "Chercher dans le PDF",
 "ui.prevHit": "Résultat précédent",
 "ui.nextHit": "Résultat suivant",
+"msg.missingChar": "Le caractère {c} n'existe pas dans la police : il n'apparaîtra pas dans le PDF",
 "ui.newTitle": "Nouveau (⌘N)",
 "ui.autosave": "Enreg. auto",
 "ui.autosaveTip": "Enregistrement automatique : les fichiers déjà nommés sont enregistrés environ une seconde après que vous arrêtez de taper",

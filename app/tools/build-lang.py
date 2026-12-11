@@ -18,6 +18,7 @@ ui.tableTip|Insert a table: choose rows and columns|Insérer un tableau : choisi
 ui.pdfFind|Search in the PDF|Chercher dans le PDF|Buscar en el PDF|Im PDF suchen
 ui.prevHit|Previous result|Résultat précédent|Resultado anterior|Vorheriger Treffer
 ui.nextHit|Next result|Résultat suivant|Resultado siguiente|Nächster Treffer
+msg.missingChar|Character {c} is missing from the font: it will not appear in the PDF|Le caractère {c} n'existe pas dans la police : il n'apparaîtra pas dans le PDF|El carácter {c} no existe en la fuente: no aparecerá en el PDF|Das Zeichen {c} fehlt in der Schrift: es erscheint nicht im PDF
 ui.newTitle|New (⌘N)|Nouveau (⌘N)|Nuevo (⌘N)|Neu (⌘N)
 ui.autosave|Auto-save|Enreg. auto|Autoguardado|Autospeichern
 ui.autosaveTip|Auto-save: files that already have a name are saved by themselves about a second after you stop typing|Enregistrement automatique : les fichiers déjà nommés sont enregistrés environ une seconde après que vous arrêtez de taper|Autoguardado: los archivos que ya tienen nombre se guardan solos un segundo después de dejar de escribir|Automatisch speichern: benannte Dateien werden etwa eine Sekunde nach dem Tippen gesichert

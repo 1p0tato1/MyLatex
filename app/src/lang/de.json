@@ -12,6 +12,7 @@
 "ui.pdfFind": "Im PDF suchen",
 "ui.prevHit": "Vorheriger Treffer",
 "ui.nextHit": "Nächster Treffer",
+"msg.missingChar": "Das Zeichen {c} fehlt in der Schrift: es erscheint nicht im PDF",
 "ui.newTitle": "Neu (⌘N)",
 "ui.autosave": "Autospeichern",
 "ui.autosaveTip": "Automatisch speichern: benannte Dateien werden etwa eine Sekunde nach dem Tippen gesichert",

@@ -6,6 +6,7 @@ import { diskState, diff, norm } from "./disk.js";
 import { recolor } from "./color.js";
 import { matches } from "./pdfsearch.js";
 import { table } from "./table.js";
+import { warnParser } from "./warns.js";
 pdfjs.GlobalWorkerOptions.workerSrc = "./pdf.worker.min.mjs";
 const { invoke } = window.__TAURI__.core;
 const { listen } = window.__TAURI__.event;
@@ -74,11 +75,11 @@ const statusFor = (t) => {
   $("st").classList.toggle("clickable", t.ok === false || n > 0);
 };
 // warnings TeX collectés pendant la compilation (dédupliqués, bruit filtré)
-let warns = [];
+let warns = [], parseWarn = warnParser();
 const pushWarn = (l) => {
-  const m = l.match(/^warning: (?:(.+?\.tex):(\d+): )?(.*)$/);
-  if (!m || /warnings were issued|could not represent character/.test(m[3]) || warns.length > 150) return;
-  const w = { kind: "warn", file: m[1], line: m[2] ? +m[2] : 0, msg: m[3] };
+  const p = parseWarn(l);
+  if (!p || warns.length > 150) return;
+  const w = { kind: "warn", file: p.file, line: p.line, msg: p.char ? tr("msg.missingChar", { c: p.char }) : p.msg };
   if (!warns.some((x) => x.file === w.file && x.line === w.line && x.msg === w.msg)) warns.push(w);
 };
 let files = 0, mb = 0, line = "";
@@ -926,7 +927,7 @@ async function compile(t = cur, online = false) {
   if (root && !/\.tex$/i.test(root)) return;
   if (busy) { again = t; return; }
   const o = own(t);
-  busy = true; o.compiling = true; files = 0; mb = 0; line = ""; warns = []; $("prog").classList.add("on"); status("busy", tr("msg.compiling"));
+  busy = true; o.compiling = true; files = 0; mb = 0; line = ""; warns = []; parseWarn = warnParser(); $("prog").classList.add("on"); status("busy", tr("msg.compiling"));
   const slow = setTimeout(() => ($("stop").hidden = false), 1500); // pas de clignotement sur les compilations rapides
   try {
     // un fichier inclus modifié doit être sur le disque pour que \input le voie

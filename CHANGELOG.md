@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.6
+
+### Improved
+- **Visual mode** uses the full width of the editor pane.
+- **Warnings:** “Underfull” spacing notices are hidden. A character missing from the font is now reported as one clear message naming it.
+
 ## 0.6.5
 
 ### Improved

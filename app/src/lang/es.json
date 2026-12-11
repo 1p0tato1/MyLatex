@@ -12,6 +12,7 @@
 "ui.pdfFind": "Buscar en el PDF",
 "ui.prevHit": "Resultado anterior",
 "ui.nextHit": "Resultado siguiente",
+"msg.missingChar": "El carácter {c} no existe en la fuente: no aparecerá en el PDF",
 "ui.newTitle": "Nuevo (⌘N)",
 "ui.autosave": "Autoguardado",
 "ui.autosaveTip": "Autoguardado: los archivos que ya tienen nombre se guardan solos un segundo después de dejar de escribir",
