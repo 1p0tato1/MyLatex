@@ -139,7 +139,13 @@ export function createEditor(parent, { onChange, onCursor, onSync }) {
     replace(from, to, text) { view.dispatch({ changes: { from, to, insert: text } }); view.focus(); },
     setVisual: async (on) => {
       visual = on; if (on) visualExt ??= (await import("./visual.js")).visualExt;
-      view.dispatch({ effects: vc.reconfigure(on ? visualExt : []) });
+      // le curseur garde sa hauteur à l'écran (les deux modes n'ont pas les mêmes hauteurs de ligne);
+      // s'il est hors de l'écran, c'est la première ligne visible qui reste en place
+      const sc = view.scrollDOM, box = sc.getBoundingClientRect();
+      let pos = view.state.selection.main.head, c = view.coordsAtPos(pos);
+      if (!c || c.top < box.top || c.bottom > box.top + sc.clientHeight) { pos = view.lineBlockAtHeight(box.top - view.documentTop).from; c = view.coordsAtPos(pos); }
+      view.dispatch({ effects: [vc.reconfigure(on ? visualExt : []), EditorView.scrollIntoView(pos, { y: "start", yMargin: Math.max(0, c ? c.top - box.top : 0) })] });
+      view.focus();
     },
     state: () => view.state,
     get: () => view.state.doc.toString(),

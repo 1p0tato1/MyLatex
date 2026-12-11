@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.5
+
+### Improved
+- **Switching between Code and Visual** keeps the cursor's line at the same height on screen.
+
 ## 0.6.4
 
 ### Fixed
