@@ -234,7 +234,7 @@ fn run_once(app: &AppHandle, cached: bool, cwd: &Path, out: &Path, text: &str) -
     let mut c = Command::new(tectonic());
     c.current_dir(cwd).env("TECTONIC_CACHE_DIR", cache());
     if cached { c.arg("-C"); }
-    let mut child = c.arg("--synctex").arg("--outdir").arg(out).arg("-")
+    let mut child = c.arg("--synctex").arg("--keep-logs").arg("--outdir").arg(out).arg("-")
         .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped())
         .spawn().map_err(|e| format!("tectonic not found: {e}"))?;
     CHILD.store(child.id(), Ordering::Relaxed);
@@ -275,6 +275,12 @@ fn run_once(app: &AppHandle, cached: bool, cwd: &Path, out: &Path, text: &str) -
 // Noms de fichiers signalés "not found" dans le log TeX: `File `x.sty' not found`.
 fn missing_files(log: &str) -> Vec<String> {
     let mut v: Vec<String> = vec![];
+    // style de bibliographie absent (journal BibTeX): "I couldn't open style file unsrtnat.bst"
+    for l in log.lines() {
+        if let Some(n) = l.split("I couldn't open style file ").nth(1).map(str::trim) {
+            if !v.iter().any(|x| x == n) { v.push(n.into()); }
+        }
+    }
     // police absente: "Font T1/cmr/m/n/10=ecrm1000 at 10.0pt not loadable: Metric (TFM) file ... not found"
     for l in log.lines().filter(|l| l.contains("not loadable")) {
         if let Some(i) = l.find('=') {
@@ -349,7 +355,14 @@ async fn compile(app: AppHandle, id: String, path: Option<String>, text: String,
         // 1er essai hors-ligne (-C): évite les accès réseau si tout est en cache; repli en ligne sinon.
         let warm = cache().join("formats").read_dir().map(|mut d| d.next().is_some()).unwrap_or(false);
         let cached = warm && !online.unwrap_or(false);
+        let blg = out.join("texput.blg");
+        fs::remove_file(&blg).ok(); // pas de journal BibTeX périmé
         let r = run_once(&app, cached, &cwd, &out, &text)?;
+        // Tectonic ignore les erreurs de BibTeX: sans son .bst, le PDF "réussit" avec des "?" à la place des citations.
+        if r.0 && cached {
+            let miss = missing_files(&fs::read_to_string(&blg).unwrap_or_default());
+            if !miss.is_empty() { return Err(format!("MISSING\n{}", miss.join("\n"))); }
+        }
         if !r.0 {
             // Hors-ligne: un fichier introuvable peut être un paquet à télécharger -> on propose au lieu de le faire en silence.
             let miss = if cached { missing_files(&(r.1.clone() + &r.2)) } else { vec![] };
@@ -504,6 +517,7 @@ mod tests {
         let tikz = "error: texput.tex:11: Package tikz Error: I did not find the tikz library 'arrows.meta'. I looked for files named tikzlibraryarrows.meta.code.tex and pgflibraryarrows.meta.code.tex, but neither could be found";
         assert_eq!(super::missing_files(tikz), ["tikzlibraryarrows.meta.code.tex"]);
         assert_eq!(super::missing_files("warning: >> Please check if kpathsea library can find this font: msam10.pfb\n"), ["msam10.pfb"]);
+        assert_eq!(super::missing_files("I couldn't open style file unsrtnat.bst\n---line 101 of file texput.aux\n"), ["unsrtnat.bst"]);
     }
 
     #[test]

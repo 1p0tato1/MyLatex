@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.8
+
+### Fixed
+- **Citations shown as `?`:** a bibliography style missing offline (such as `unsrtnat`) went unnoticed. The common styles are now bundled, and a missing one is offered for download.
+
 ## 0.6.7
 
 ### Fixed

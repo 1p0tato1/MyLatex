@@ -41,8 +41,16 @@ done
 printf '%s\n' '\documentclass{article}' '\usepackage{tikz,pgfplots}' '\pgfplotsset{compat=1.18}' '\usepackage{xcolor,soul}' \
   '\usetikzlibrary{arrows,arrows.meta,positioning,calc,shapes.geometric,shapes.misc,shapes.arrows,shapes.multipart,fit,backgrounds,matrix,chains,trees,automata,patterns,intersections,through,angles,quotes,decorations.pathreplacing,decorations.pathmorphing,decorations.markings,shadows}' \
   '\begin{document}\hl{surligne} {\colorlet{mlhl}{cyan!30}\sethlcolor{mlhl}\hl{aussi}} \textcolor{red}{rouge}\begin{tikzpicture}[>=Stealth]\node[draw,rounded corners] (a) {a};\node[draw,right=of a] (b) {b};\draw[->] (a)--(b);\end{tikzpicture}\end{document}' > "$W/lang-tikz.tex"
+# 6) les styles de bibliographie courants (un document par style)
+BST="plain unsrt abbrv alpha plainnat unsrtnat abbrvnat apalike acm siam ieeetr IEEEtran"
+printf '%s\n' '@article{k,author={A. B},title={T},journal={J},year={2020}}' > "$W/refs.bib"
+for b in $BST; do
+  printf '%s\n' '\documentclass{article}' '\begin{document}\cite{k}' "\\bibliographystyle{$b}\\bibliography{refs}" '\end{document}' > "$W/bib-$b.tex"
+done
 # le serveur de paquets lâche parfois: 3 essais (le cache garde ce qui est déjà arrivé), et un paquet incomplet arrête le build
 for f in "$W"/*.tex; do echo "▶ $(basename "$f")"; ok=; for essai in 1 2 3; do (cd "$W" && TECTONIC_CACHE_DIR="$SEED" "$T" "$f" >/dev/null 2>&1) && { ok=1; break; }; done
   [ -n "$ok" ] || { case "$f" in */lang-*|*/fonts-*) echo "échec: $(basename "$f")"; exit 1 ;; *) echo "  (échec ignoré)" ;; esac; }
 done
-echo 8 > "$SEED/.seed-v"; rm -rf "$W"; du -sh "$SEED"
+# Tectonic ignore les erreurs de BibTeX: on vérifie hors ligne que chaque .bst est bien dans le cache
+for b in $BST; do (cd "$W" && TECTONIC_CACHE_DIR="$SEED" "$T" -C --keep-logs "bib-$b.tex" >/dev/null 2>&1) && grep -q "The style file: $b.bst" "$W/bib-$b.blg" && ! grep -q "couldn't open" "$W/bib-$b.blg" || { echo "échec: style $b"; exit 1; }; done
+echo 9 > "$SEED/.seed-v"; rm -rf "$W"; du -sh "$SEED"
