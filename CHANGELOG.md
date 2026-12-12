@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.7
+
+### Fixed
+- **TikZ libraries** such as `arrows.meta` failed to load offline: the common ones are now bundled, and a missing one is offered for download.
+- **`soul`** (used by the highlight button) and LaTeX's default fonts are now bundled too.
+
 ## 0.6.6
 
 ### Improved

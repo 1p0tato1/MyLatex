@@ -29,8 +29,20 @@ for pt in 10 11 12; do
     done
     printf '%s\n' '\end{document}'; } > "$W/fonts-$pt.tex"
 done
+# 4 bis) les polices par défaut de LaTeX (sans lmodern), texte, symboles et maths
+for pt in 10 11 12; do
+  { printf '%s\n' "\\documentclass[${pt}pt]{article}" '\usepackage[T1]{fontenc}\usepackage{textcomp,amsmath,amssymb,times}' '\renewcommand{\rmdefault}{cmr}' '\begin{document}'
+    for s in tiny scriptsize footnotesize small normalsize large Large LARGE huge Huge; do
+      printf '%s\n' "{\\$s a \\textbf{b \\textit{c}} \\textit{d} \\textsl{g} \\texttt{e} \\textsc{f} \\textsf{h} \\textbullet{} \\textcopyright{} \\textendash{} \\textasciitilde{} \$x_{i_j}^2 \\sum \\mathbb{R}\\mathcal{F}\\mathrm{D}\\mathbf{v}\\mathtt{t} \\lesssim \\square \\mathfrak{g}\$\\par}"
+    done
+    printf '%s\n' '\begin{itemize}\item a\begin{itemize}\item b\begin{itemize}\item c\end{itemize}\end{itemize}\end{itemize}\end{document}'; } > "$W/fonts-ec-$pt.tex"
+done
+# 5) les bibliothèques TikZ courantes
+printf '%s\n' '\documentclass{article}' '\usepackage{tikz,pgfplots}' '\pgfplotsset{compat=1.18}' '\usepackage{xcolor,soul}' \
+  '\usetikzlibrary{arrows,arrows.meta,positioning,calc,shapes.geometric,shapes.misc,shapes.arrows,shapes.multipart,fit,backgrounds,matrix,chains,trees,automata,patterns,intersections,through,angles,quotes,decorations.pathreplacing,decorations.pathmorphing,decorations.markings,shadows}' \
+  '\begin{document}\hl{surligne} {\colorlet{mlhl}{cyan!30}\sethlcolor{mlhl}\hl{aussi}} \textcolor{red}{rouge}\begin{tikzpicture}[>=Stealth]\node[draw,rounded corners] (a) {a};\node[draw,right=of a] (b) {b};\draw[->] (a)--(b);\end{tikzpicture}\end{document}' > "$W/lang-tikz.tex"
 # le serveur de paquets lâche parfois: 3 essais (le cache garde ce qui est déjà arrivé), et un paquet incomplet arrête le build
 for f in "$W"/*.tex; do echo "▶ $(basename "$f")"; ok=; for essai in 1 2 3; do (cd "$W" && TECTONIC_CACHE_DIR="$SEED" "$T" "$f" >/dev/null 2>&1) && { ok=1; break; }; done
   [ -n "$ok" ] || { case "$f" in */lang-*|*/fonts-*) echo "échec: $(basename "$f")"; exit 1 ;; *) echo "  (échec ignoré)" ;; esac; }
 done
-echo 7 > "$SEED/.seed-v"; rm -rf "$W"; du -sh "$SEED"
+echo 8 > "$SEED/.seed-v"; rm -rf "$W"; du -sh "$SEED"

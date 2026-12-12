@@ -294,6 +294,12 @@ fn missing_files(log: &str) -> Vec<String> {
             if !n.is_empty() && !v.iter().any(|x| x == n) { v.push(n.into()); }
         }
     }
+    // bibliothèque TikZ/PGF absente: "... I looked for files named tikzlibraryX.code.tex and pgflibraryX.code.tex, but neither ..."
+    for l in log.lines() {
+        if let Some(n) = l.split("I looked for files named ").nth(1).and_then(|r| r.split_whitespace().next()) {
+            if !v.iter().any(|x| x == n) { v.push(n.into()); }
+        }
+    }
     for l in log.lines().filter(|l| l.contains("not found")) {
         if let (Some(a), Some(b)) = (l.find('`'), l.find('\'')) {
             if b > a + 1 { let n = l[a + 1..b].to_string(); if !n.contains('#') && !v.contains(&n) { v.push(n); } } // "#1.#2" = macro TeX, pas un fichier
@@ -495,6 +501,8 @@ mod tests {
     fn a_missing_babel_language_is_reported_as_a_file_to_download() {
         let log = "! Package babel Error: Unknown option 'french'. Either you misspelled it\n(babel)                or the language definition file french.ldf was not found.\n";
         assert_eq!(super::missing_files(log), ["french.ldf"]);
+        let tikz = "error: texput.tex:11: Package tikz Error: I did not find the tikz library 'arrows.meta'. I looked for files named tikzlibraryarrows.meta.code.tex and pgflibraryarrows.meta.code.tex, but neither could be found";
+        assert_eq!(super::missing_files(tikz), ["tikzlibraryarrows.meta.code.tex"]);
         assert_eq!(super::missing_files("warning: >> Please check if kpathsea library can find this font: msam10.pfb\n"), ["msam10.pfb"]);
     }
 
